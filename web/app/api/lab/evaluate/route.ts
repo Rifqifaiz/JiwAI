@@ -1,0 +1,74 @@
+/**
+ * Agen B — Evaluator. Menilai transkrip dari state bertanda tangan (bukan dari klien),
+ * memvalidasi keluaran dengan zod, dan menerbitkan token kelulusan bila skor ≥ 80.
+ */
+import { z } from "zod";
+import { LAB_MIN_TURNS, LAB_PASS_SCORE } from "@/data/scenarioMeta";
+import { scenarioScripts } from "@/data/scenarios";
+import { labEvaluatorSystem } from "@/lib/prompts/labEvaluator";
+import { AiError, aiJSON } from "@/lib/server/claude";
+import { aiError, badRequest, limited, ok, readBody, unavailable } from "@/lib/server/http";
+import { readLabState, signPass, turnsOf } from "@/lib/server/labState";
+import { rateLimit } from "@/lib/server/rateLimit";
+
+const Body = z.object({ state: z.string() });
+
+const Indikator = z.number().int().min(0).max(25);
+const Rapor = z.object({
+  skorTotal: z.number().int().min(0).max(100),
+  indikator: z.object({
+    mendengarValidasi: Indikator,
+    hindariMenghakimi: Indikator,
+    beraniBertanya: Indikator,
+    ketepatanRujukan: Indikator,
+  }),
+  kutipan: z
+    .array(z.object({ kalimatPengguna: z.string().min(1), catatan: z.string().min(1), jenis: z.enum(["baik", "perbaiki"]) }))
+    .min(2)
+    .max(4),
+  saranUtama: z.string().min(1),
+});
+export type RaporOut = z.infer<typeof Rapor>;
+
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+export async function POST(req: Request) {
+  if (!rateLimit(req, "lab-eval", 6)) return limited();
+  const body = await readBody(req, Body);
+  const state = body ? readLabState(body.state) : null;
+  if (!state || turnsOf(state) < LAB_MIN_TURNS) return badRequest();
+
+  const script = scenarioScripts[state.scenarioId];
+  const transcript = state.transcript.map((t) => `${t.from === "penolong" ? "PENOLONG" : "TEMAN"}: ${t.text}`).join("\n");
+  const userLines = state.transcript.filter((t) => t.from === "penolong").map((t) => squash(t.text));
+
+  try {
+    const raw = await aiJSON(Rapor, {
+      system: labEvaluatorSystem(script),
+      messages: [{ role: "user", content: `Transkrip latihan:\n\n${transcript}` }],
+      effort: "medium",
+      maxTokens: 16000,
+      timeoutMs: 60_000,
+    });
+
+    // Kutipan harus benar-benar kalimat pengguna
+    const kutipan = raw.kutipan.filter((k) => {
+      const q = squash(k.kalimatPengguna);
+      return q.length > 0 && userLines.some((u) => u.includes(q));
+    });
+    if (kutipan.length === 0) return aiError();
+
+    // Skor total = jumlah indikator; ≥80 hanya bila keempat indikator terpenuhi (≥15/25)
+    const ind = raw.indikator;
+    let skorTotal = ind.mendengarValidasi + ind.hindariMenghakimi + ind.beraniBertanya + ind.ketepatanRujukan;
+    if (Object.values(ind).some((v) => v < 15)) skorTotal = Math.min(skorTotal, LAB_PASS_SCORE - 1);
+    const lulus = skorTotal >= LAB_PASS_SCORE;
+
+    const rapor: RaporOut = { ...raw, skorTotal, kutipan };
+    const passToken = lulus ? signPass({ jti: crypto.randomUUID(), scenarioId: state.scenarioId, skor: skorTotal }) : null;
+    return ok({ rapor, lulus, passToken, scenarioId: state.scenarioId });
+  } catch (err) {
+    if (err instanceof AiError && err.kind === "unconfigured") return unavailable();
+    return aiError();
+  }
+}
