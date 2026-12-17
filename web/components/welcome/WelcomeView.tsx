@@ -21,7 +21,12 @@ export function WelcomeView() {
 
         <h1 className="mt-5 text-center text-[52px] font-extrabold leading-none tracking-[-0.04em]">
           <span className="text-ink">Jiw</span>
-          <span className="text-[#8FA274]">AI</span>
+          <span className="relative inline-block text-[#8FA274]">
+            AI
+            <svg viewBox="0 0 20 20" aria-hidden className="sparkle pointer-events-none absolute -right-4 -top-1.5 size-4">
+              <path d="M10 0 C10.8 6 14 9.2 20 10 C14 10.8 10.8 14 10 20 C9.2 14 6 10.8 0 10 C6 9.2 9.2 6 10 0Z" fill="#D5BE8B" />
+            </svg>
+          </span>
         </h1>
         <p className="mx-auto mt-3 max-w-[30ch] text-center text-body text-ink/75">
           Tempat anak muda belajar mendengar, dan berani bercerita.

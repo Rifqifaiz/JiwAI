@@ -3,7 +3,7 @@
  * - Halaman /kuis dan /hasil/*: network-first, cadangan dari cache saat offline.
  * - TIDAK PERNAH menyimpan /api/* atau halaman lain (Reda, Cerita, Lab, dsb.).
  */
-const VERSION = "jiwai-v1";
+const VERSION = "jiwai-v2";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 

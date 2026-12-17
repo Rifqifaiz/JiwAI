@@ -22,8 +22,8 @@ const LINES = [
 
 type Side = "kiri" | "kanan";
 const PLANTS: Record<Side, { code: PlantCode; stage: 4 | 5; nama: string }> = {
-  kiri: { code: "R-T-J-U", stage: 4, nama: "Melati" },
-  kanan: { code: "R-T-H-G", stage: 5, nama: "Chamomile" },
+  kiri: { code: "R-T-J-G", stage: 4, nama: "Lidah Mertua" },
+  kanan: { code: "L-T-H-U", stage: 4, nama: "Lumut" },
 };
 
 export function IdlePlants() {
@@ -93,7 +93,7 @@ export function IdlePlants() {
       className="relative mx-auto h-[250px] w-full max-w-[340px] touch-pan-y select-none"
     >
       {/* bintang kecil */}
-      <Sparkle className="left-[70%] top-[4%] size-5" />
+      <Sparkle className="left-[63%] top-[4%] size-5" />
       <Sparkle className="left-[12%] top-[38%] size-3.5 [animation-delay:1.2s]" />
       <Sparkle className="right-[6%] top-[52%] size-4 [animation-delay:2s]" />
 
@@ -106,7 +106,7 @@ export function IdlePlants() {
           hop("kiri");
           window.setTimeout(() => hop("kanan"), 120);
         }}
-        className="absolute z-30 left-1/2 top-[10%] -translate-x-1/2 p-2"
+        className="absolute z-30 left-[54%] top-[10%] -translate-x-1/2 p-2"
         animate={{ y: [0, -5, 0], scale: [1, 1.06, 1] }}
         transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
         whileTap={{ scale: 1.3 }}
@@ -140,7 +140,7 @@ export function IdlePlants() {
             <motion.div
               key={side}
               animate={side === "kiri" ? kiri : kanan}
-              className={side === "kiri" ? "relative z-10 -mr-[20px]" : "relative -ml-[20px]"}
+              className={side === "kiri" ? "relative z-10 -mr-[18px]" : "relative -ml-[18px]"}
             >
               <motion.div
                 animate={{ y: [0, -3, 0] }}
