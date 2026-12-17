@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { PlantWave } from "@/components/plants/PlantWave";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { CrisisProvider } from "./CrisisProvider";
 
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <MotionConfig reducedMotion="user">
       <CrisisProvider>
         <ServiceWorker />
+        <PlantWave />
         {/* lapisan gradasi tetap (andal di iOS, tidak ikut memanjang saat scroll) */}
         <div aria-hidden className="fixed inset-0 -z-20 bg-jiwai-gradient" />
         <div className="paper-noise min-h-dvh">

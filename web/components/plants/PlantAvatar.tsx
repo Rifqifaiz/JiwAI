@@ -72,30 +72,32 @@ export function PlantAvatar({
   const marks = (practice ?? []).slice(0, 12);
 
   return (
-    <span className={cn("relative inline-block shrink-0", className)} style={{ width: w, height: w * 1.2 }}>
-      <svg viewBox="0 0 100 120" width={w} height={w * 1.2} role="img" aria-label={label}>
+    <span data-plant="" className={cn("relative inline-block shrink-0", className)} style={{ width: w, height: w * 1.24 }}>
+      <svg viewBox="0 0 100 124" width={w} height={w * 1.24} role="img" aria-label={label}>
         <g opacity={locked ? 0.5 : 1}>
           {/* bayangan */}
-          <ellipse cx={50} cy={118.4} rx={24} ry={1.6} fill={INK} opacity={locked ? 0 : 0.07} />
+          <ellipse cx={50} cy={122.6} rx={22} ry={1.2} fill={INK} opacity={locked ? 0 : 0.07} />
           {/* tanaman (di belakang bibir pot) */}
           <g transform={resting ? "translate(50 80) rotate(6) scale(1 0.95) translate(-50 -80)" : undefined}>
             <g className={locked || resting ? undefined : "plant-sway"}>{plant}</g>
           </g>
-          {/* tangan & kaki mungil (di belakang pot) */}
+          {/* tangan & kaki mungil (di belakang pot). Klik tanaman: tangan kanan melambai. */}
           <g fill={locked ? SAGE : POT_RIM} stroke={locked ? "none" : LIMB_LINE} strokeWidth={0.7}>
             {resting ? (
               <>
-                <path d="M27.6 95 Q22.6 99 23.4 104.6 Q24.4 106.6 26.2 105 Q26.6 100.6 29.4 98Z" />
-                <path d="M72.4 95 Q77.4 99 76.6 104.6 Q75.6 106.6 73.8 105 Q73.4 100.6 70.6 98Z" />
+                <path d="M27.8 94.6 Q21.4 99.6 22.2 107.6 Q23.4 110 25.6 108.2 Q25.8 101.8 29.4 98.2Z" />
+                <path d="M72.2 94.6 Q78.6 99.6 77.8 107.6 Q76.6 110 74.4 108.2 Q74.2 101.8 70.6 98.2Z" />
               </>
             ) : (
               <>
-                <path d="M27.4 94.6 Q21.4 93.6 18.6 98.4 Q18.2 100.8 20.6 100.6 Q23.4 97.8 28.4 99Z" />
-                <path d="M72.6 94.6 Q78.6 93.6 81.4 98.4 Q81.8 100.8 79.4 100.6 Q76.6 97.8 71.6 99Z" />
+                <path d="M27.6 94.4 Q19.4 92.4 14.8 98.6 Q14.2 101.4 17 101.2 Q21.6 97.6 28.4 99.2Z" />
+                <path className="plant-arm-wave" d="M72.4 94.4 Q80.6 92.4 85.2 98.6 Q85.8 101.4 83 101.2 Q78.4 97.6 71.6 99.2Z" />
               </>
             )}
-            <ellipse cx={40.5} cy={116.4} rx={4.4} ry={2.6} />
-            <ellipse cx={59.5} cy={116.4} rx={4.4} ry={2.6} />
+            <rect x={38.4} y={112} width={4.2} height={8.6} rx={2.1} />
+            <rect x={57.4} y={112} width={4.2} height={8.6} rx={2.1} />
+            <ellipse cx={39.2} cy={120.6} rx={4.6} ry={2.2} />
+            <ellipse cx={60.8} cy={120.6} rx={4.6} ry={2.2} />
           </g>
           {/* pot */}
           <path d="M24 86 L76 86 L71.2 112.6 Q70.6 116 67 116 L33 116 Q29.4 116 28.8 112.6Z" fill={locked ? SAGE : POT} />
