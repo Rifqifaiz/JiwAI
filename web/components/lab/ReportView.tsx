@@ -6,9 +6,11 @@ import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, FadeIn, ProgressBar, SoftNotice } from "@/components/ui";
 import { Logo } from "@/components/ui/Logo";
-import type { ScenarioMeta } from "@/data/scenarioMeta";
+import { GrowthMoment } from "@/components/kebun/GrowthMoment";
+import { getScenarioMeta, type ScenarioMeta } from "@/data/scenarioMeta";
 import { postApi, type FailStatus } from "@/lib/api";
-import { readRapor, saveProgress, saveRapor, type StoredRapor } from "@/lib/labStore";
+import { takeGrowthEvent, type GrowthEvent } from "@/lib/garden";
+import { REFRESH_KEY, readRapor, saveProgress, saveRapor, type StoredRapor } from "@/lib/labStore";
 import { downloadBlob, renderPng } from "@/lib/share";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
 import { cn } from "@/lib/cn";
@@ -20,9 +22,12 @@ const LABELS: [keyof StoredRapor["rapor"]["indikator"], string][] = [
   ["ketepatanRujukan", "Ketepatan Rujukan"],
 ];
 
-/** Rapor dari Agen B + sertifikat mikro (hanya bila skor ≥80). */
-export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
+/** Rapor dari Agen B + daun latihan baru + sertifikat mikro (hanya bila skor ≥80). */
+export function ReportView({ scenario: fixed, refresh = false }: { scenario?: ScenarioMeta; refresh?: boolean }) {
   const [data, setData] = useState<StoredRapor | null | undefined>(undefined);
+  const [growth, setGrowth] = useState<GrowthEvent | null>(null);
+  const key = refresh ? REFRESH_KEY : fixed!.id;
+  const scenario = fixed ?? (data ? getScenarioMeta(data.scenarioId) : undefined) ?? { id: "sidang-gagal", judul: "Sesi Penyegaran" } as ScenarioMeta;
   const [nama, setNama] = useState("");
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<FailStatus | null>(null);
@@ -32,12 +37,14 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- baca penyimpanan browser setelah hidrasi
-    setData(readRapor(scenario.id));
+    setData(readRapor(key));
+    const ev = takeGrowthEvent();
+    if (ev) setGrowth(ev);
     const sb = supabaseBrowser();
     sb?.auth.getSession().then(({ data }) => setLoggedIn(!!data.session));
     const sub = sb?.auth.onAuthStateChange((_e, s) => setLoggedIn(!!s));
     return () => sub?.data.subscription.unsubscribe();
-  }, [scenario.id]);
+  }, [key]);
 
   const verifyUrl = data?.certId ? `${typeof window !== "undefined" ? window.location.origin : ""}/verifikasi/${data.certId}` : null;
 
@@ -59,7 +66,7 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
     setBusy(false);
     if (!res.ok) return setFail(res.status);
     const next = { ...data, certId: res.data.id, certNama: nama.trim() };
-    saveRapor(next);
+    saveRapor(next, key);
     saveProgress(scenario.id, { skor: data.rapor.skorTotal, lulus: true, certId: res.data.id });
     setData(next);
   }
@@ -81,8 +88,8 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
         <PageHeader back="/lab" />
         <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
           <h1 className="text-title text-ink">Belum ada rapor</h1>
-          <p className="mt-2 text-body text-ink/75">Selesaikan simulasi “{scenario.judul}” dulu, ya.</p>
-          <Button href={`/lab/${scenario.id}`} className="mt-8">
+          <p className="mt-2 text-body text-ink/75">{refresh ? "Selesaikan Sesi Penyegaran dulu, ya." : `Selesaikan simulasi “${scenario.judul}” dulu, ya.`}</p>
+          <Button href={refresh ? "/lab/penyegaran" : `/lab/${scenario.id}`} className="mt-8">
             Mulai simulasi
           </Button>
         </div>
@@ -97,13 +104,19 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
       <PageHeader back="/lab" />
       <FadeIn className="flex flex-col gap-4 px-5 pb-8 pt-4">
         <section className="text-center">
-          <p className="text-label text-ink/70">Rapor · {scenario.judul}</p>
+          <p className="text-label text-ink/70">
+            {data.refresh ? "Sesi Penyegaran" : "Rapor"} · {scenario.judul}
+          </p>
           <p className="mt-3 text-[64px] font-bold leading-none tracking-[-0.04em] text-ink">
             {r.skorTotal}
             <span className="text-[24px] font-semibold text-ink/60">/100</span>
           </p>
-          <p className="mt-3 text-body text-ink/75">{data.lulus ? "Lulus. Kamu menemani dengan baik." : "Hampir. Coba sekali lagi, ya."}</p>
+          <p className="mt-3 text-body text-ink/75">
+            {data.refresh ? "Terima kasih sudah menyiram tanamanmu." : data.lulus ? "Lulus. Kamu menemani dengan baik." : "Hampir. Coba sekali lagi, ya."}
+          </p>
         </section>
+
+        {growth && <GrowthMoment event={growth} />}
 
         <Card className="flex flex-col gap-4">
           {LABELS.map(([k, label]) => (
@@ -155,8 +168,8 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
         {data.lulus && !loggedIn && (
           <Card tone="cream" className="flex flex-col gap-3">
             <MagicLogin
-              redirectPath={`/lab/${scenario.id}/rapor`}
-              note="Ingin jadi Penjaga Sebaya di Co-Pilot Empati? Masuk dengan email agar sertifikat ini terhubung ke akunmu."
+              redirectPath={refresh ? "/lab/penyegaran/rapor" : `/lab/${scenario.id}/rapor`}
+              note="Ingin jadi Penjaga Sebaya di Co-Pilot Empati? Masuk dengan email agar sertifikat dan kebunmu tersimpan di akunmu."
             />
           </Card>
         )}
@@ -197,6 +210,9 @@ export function ReportView({ scenario }: { scenario: ScenarioMeta }) {
           </>
         )}
 
+        <Button href="/kebun" variant="secondary" block>
+          Lihat Kebunku
+        </Button>
         <Button href="/lab" variant="ghost" block>
           Kembali ke daftar skenario
         </Button>

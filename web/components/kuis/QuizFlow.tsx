@@ -4,10 +4,14 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { CharacterAvatar } from "@/components/character/CharacterAvatar";
+import { PlantAvatar } from "@/components/plants/PlantAvatar";
 import { Button, ProgressBar } from "@/components/ui";
 import { questions } from "@/data/questions";
-import { computeResult, optionIndex, resultHref, shuffle } from "@/lib/quiz/score";
+import { getPlant } from "@/data/plants";
+import { now } from "@/lib/clock";
+import { recordQuiz, useGarden } from "@/lib/garden";
+import { canRequiz, requizOpensAt } from "@/lib/growth";
+import { computeResult, encodeRadar, optionIndex, resultHref, shuffle } from "@/lib/quiz/score";
 import type { QuizOption } from "@/lib/types";
 import { fadeSlide, fadeUp } from "@/lib/motion";
 import { cn } from "@/lib/cn";
@@ -17,9 +21,14 @@ type Phase = "intro" | "question" | "loading";
 /**
  * Alur kuis. Semua skor dihitung di browser (lib/quiz/score.ts);
  * jawaban hanya ada di state React dan tidak dikirim ke mana pun.
+ * Hasil (kode tanaman) menanam biji di Kebunku; kuis ulang mengikuti aturan Sistem Tumbuh.
  */
 export function QuizFlow() {
   const router = useRouter();
+  const { garden } = useGarden();
+  const mine = garden?.plantCode ? getPlant(garden.plantCode) : undefined;
+  const requizOpen = garden ? canRequiz(garden, now()) : true;
+  const opensAt = garden ? requizOpensAt(garden) : null;
   const [phase, setPhase] = useState<Phase>("intro");
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -43,6 +52,7 @@ export function QuizFlow() {
       if (index < total - 1) setIndex((i) => i + 1);
       else {
         const result = computeResult(questions.map((x) => optionIndex(next[x.id])));
+        recordQuiz(result.code, encodeRadar(result.radar));
         setHref(resultHref(result));
         setPhase("loading");
       }
@@ -80,13 +90,22 @@ export function QuizFlow() {
             <div className="flex flex-1 flex-col justify-center">
               <div className="mb-8 flex -space-x-3">
                 {["R-T-H-G", "L-S-H-U", "R-S-J-U", "L-T-J-G"].map((c) => (
-                  <CharacterAvatar key={c} code={c} size="sm" />
+                  <PlantAvatar key={c} code={c} size="sm" />
                 ))}
               </div>
               <h1 className="text-display text-ink">Kartu Gaya Menolong</h1>
               <p className="mt-4 text-body text-ink/75">
                 8 pertanyaan singkat · bukan tes kepribadian atau diagnosis
               </p>
+              {mine && (
+                <p role="note" className="mt-5 rounded-card bg-white/55 px-4 py-3 text-[14px] leading-snug text-ink/85">
+                  {requizOpen
+                    ? `Kuis ulang terbuka. Kalau jenismu berubah dari ${mine.nama}, tahap dan daun latihanmu ikut pindah ke tanaman baru.`
+                    : (garden?.stage ?? 0) >= 4 && opensAt
+                      ? `Kuis ulang maksimal sekali tiap 30 hari. Kuis berikutnya untuk ${mine.nama} terbuka pada ${opensAt.toLocaleDateString("id-ID", { day: "numeric", month: "long" })}. Hasil kali ini tidak mengubah kebunmu.`
+                      : `Kamu sudah menanam ${mine.nama}. Kuis ulang terbuka mulai tahap Tanaman Muda. Hasil kali ini tidak mengubah kebunmu.`}
+                </p>
+              )}
             </div>
             <Button size="lg" block onClick={start}>
               Mulai
@@ -166,7 +185,7 @@ export function QuizFlow() {
           >
             <div className="relative grid place-items-center">
               <div className="animate-breathe absolute size-48 rounded-full bg-white/50" aria-hidden />
-              <CharacterAvatar code="R-T-H-G" size="lg" locked title="Karakter sedang disusun" />
+              <PlantAvatar code="R-T-H-G" stage={1} size="lg" title="Biji sedang ditanam" />
             </div>
             <h1 className="mt-10 text-title text-ink">Menyusun kartumu…</h1>
             <p className="mt-2 text-body text-ink/75">Sebentar, ambil napas dulu.</p>

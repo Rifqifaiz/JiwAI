@@ -1,10 +1,10 @@
 /**
  * Piket penolong: perbarui kehadiran, lalu coba ambil pencari cerita terlama di antrean.
- * Hanya penolong bersertifikat (≥80) dan hanya pada jam piket.
+ * Hanya penolong tahap Tanaman Muda ke atas yang tanamannya tidak sedang istirahat, pada jam piket.
  */
 import { isPiketOpen } from "@/lib/piket";
 import { forbidden, limited, ok, unauthorized, unavailable } from "@/lib/server/http";
-import { isCertifiedHelper, signKey } from "@/lib/server/copilot";
+import { helperGate, signKey } from "@/lib/server/copilot";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { supabaseAdmin, userFromRequest } from "@/lib/server/supabase";
 
@@ -14,7 +14,9 @@ export async function POST(req: Request) {
   if (!sb) return unavailable();
   const user = await userFromRequest(req);
   if (!user) return unauthorized();
-  if (!(await isCertifiedHelper(user.id))) return forbidden("not_certified");
+  const { gate } = await helperGate(user.id);
+  if (gate === "not_ready") return forbidden("not_certified");
+  if (gate === "resting") return forbidden("resting");
   if (!isPiketOpen()) return forbidden("closed");
 
   await sb.from("helper_presence").upsert({ helper_id: user.id, last_seen: new Date().toISOString() });

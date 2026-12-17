@@ -4,7 +4,7 @@
  * → 4) stream balasan persona → 5) tutup stream dengan state baru bertanda tangan.
  */
 import { z } from "zod";
-import { LAB_MAX_TURNS, getScenarioMeta } from "@/data/scenarioMeta";
+import { LAB_MAX_TURNS, LAB_REFRESH_TURNS, getScenarioMeta } from "@/data/scenarioMeta";
 import { scenarioScripts } from "@/data/scenarios";
 import { LAB_OPENNESS_SYSTEM } from "@/lib/prompts/labOpenness";
 import { labPersonaSystem } from "@/lib/prompts/labPersona";
@@ -20,6 +20,7 @@ const Body = z.object({
   scenarioId: z.string(),
   state: z.string().optional(),
   message: z.string().trim().min(1).max(800),
+  refresh: z.boolean().optional(),
 });
 
 const Openness = z.object({ arah: z.enum(["naik", "tetap", "turun"]) });
@@ -33,9 +34,9 @@ export async function POST(req: Request) {
   if (!aiConfigured()) return unavailable();
 
   const scenarioId = body.scenarioId as ScenarioId;
-  const state: LabState | null = body.state ? readLabState(body.state) : newLabState(scenarioId);
+  const state: LabState | null = body.state ? readLabState(body.state) : newLabState(scenarioId, !!body.refresh);
   if (!state || state.scenarioId !== scenarioId) return badRequest();
-  if (turnsOf(state) >= LAB_MAX_TURNS) return badRequest();
+  if (turnsOf(state) >= (state.refresh ? LAB_REFRESH_TURNS : LAB_MAX_TURNS)) return badRequest();
 
   // Radar hanya untuk pernyataan pengguna tentang dirinya sendiri (pengguna berperan sebagai penolong)
   const g = await guardText([body.message], { mode: "self" });

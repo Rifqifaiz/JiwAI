@@ -12,6 +12,7 @@ export type FailStatus =
   | "forbidden"
   | "closed"
   | "not_certified"
+  | "resting"
   | "unavailable"
   | "not_found"
   | "error";

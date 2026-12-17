@@ -58,11 +58,36 @@ create table if not exists public.helper_presence (
   last_seen timestamptz not null default now()
 );
 
+-- Kebun (Sistem Tumbuh). Satu baris per pengguna login.
+create table if not exists public.gardens (
+  user_id          uuid primary key references auth.users(id) on delete cascade,
+  plant_code       text check (plant_code ~ '^[RL]-[TS]-[HJ]-[GU]$'),
+  stage            int  not null default 0 check (stage between 0 and 5),
+  leaves           jsonb not null default '[]'::jsonb,   -- [{id, scenarioId, skor, at, refresh}]
+  last_refresh_at  timestamptz,                          -- Sesi Penyegaran terakhir
+  resting          boolean not null default false,
+  resting_since    timestamptz,
+  journey          jsonb not null default '[]'::jsonb,   -- [{from, to, at}]
+  planted_at       timestamptz,
+  last_quiz_at     timestamptz,
+  radar            text,
+  helper_sessions  int not null default 0,
+  updated_at       timestamptz not null default now()
+);
+
 alter table public.certificates     enable row level security;
 alter table public.story_cards      enable row level security;
 alter table public.reda_metrics     enable row level security;
 alter table public.copilot_sessions enable row level security;
 alter table public.helper_presence  enable row level security;
+alter table public.gardens          enable row level security;
+
+-- Pemilik boleh MEMBACA kebunnya sendiri. Penulisan hanya lewat server (service role),
+-- karena tahap dihitung ulang dari daun bertanda tangan dan menjadi gerbang Mode Penolong.
+drop policy if exists "gardens: pemilik membaca" on public.gardens;
+create policy "gardens: pemilik membaca" on public.gardens
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- Pembersihan berkala (aktifkan ekstensi pg_cron di Dashboard → Database → Extensions)
 create extension if not exists pg_cron;

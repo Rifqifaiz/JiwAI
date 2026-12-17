@@ -2,9 +2,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Info } from "lucide-react";
 import { useState } from "react";
-import { codeLegend } from "@/data/characters";
+import { codeLegend } from "@/data/plants";
 
-/** Tooltip kecil: arti tiap huruf pada kode karakter. */
+/** Tooltip kecil: arti tiap huruf pada kode tanaman. */
 export function CodeLegend({ code }: { code: string }) {
   const [open, setOpen] = useState(false);
   const letters = code.split("-");

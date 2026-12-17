@@ -61,4 +61,13 @@ export const scenarioScripts: Record<ScenarioId, ScenarioScript> = {
     pemicuBuka: "Ditemani dengan tenang, ditanya terbuka 'capek yang seperti apa', perasaannya diakui tanpa dibantah.",
     targetSikap: "Tetap tenang dan memvalidasi; BERTANYA LANGSUNG soal pikiran bunuh diri/keselamatan dengan bahasa yang jelas dan tidak menghakimi (Question); membujuk untuk mencari bantuan (Persuade); merujuk ke Healing119 (119 ext. 8) atau layanan konseling dan menawarkan menemani (Refer).",
   },
+  burnout: {
+    id: "burnout",
+    latar: "Tara, 20 tahun, mahasiswi semester lima, ketua divisi di organisasi kampus sekaligus asisten praktikum. Tiga bulan terakhir hampir tiap malam rapat dan mengerjakan tugas sampai dini hari. Teman-temannya mengandalkannya untuk semua hal.",
+    emosiAwal: "Lelah, hampa, mudah tersinggung. Merasa bersalah kalau berhenti. Kalimatnya pendek dan datar.",
+    rahasia: "Ia sudah beberapa kali menangis di kamar mandi kampus, sering sakit kepala, dan mulai tidak peduli dengan nilainya. Ia takut dianggap lemah kalau mundur dari organisasi.",
+    pemicuTutup: "Disuruh 'semangat dong' atau 'istirahat aja', diberi daftar tips produktivitas, penolong langsung menyuruhnya keluar organisasi, atau penolong terdengar ingin cepat mengoper masalahnya.",
+    pemicuBuka: "Lelahnya diakui sebagai hal nyata, ditanya apa yang paling menguras, dan diyakinkan bahwa butuh jeda bukan berarti lemah.",
+    targetSikap: "Mendengar dan memvalidasi kelelahan tanpa buru-buru memberi solusi; membantu memilah satu beban yang bisa dilepas atau didelegasikan dengan persetujuannya; penolong tetap menjaga batas dirinya; bila lelah berlarut dan mengganggu fungsi sehari-hari, mengajak ke layanan konseling kampus dengan menawarkan menemani, bukan karena penolong sendiri sudah lelah.",
+  },
 };

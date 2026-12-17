@@ -1,6 +1,6 @@
 /** Tipe data bersama JiwAI. */
 
-export type CharacterCode =
+export type PlantCode =
   | "R-T-H-G" | "R-T-H-U" | "R-T-J-G" | "R-T-J-U"
   | "R-S-H-G" | "R-S-H-U" | "R-S-J-G" | "R-S-J-U"
   | "L-T-H-G" | "L-T-H-U" | "L-T-J-G" | "L-T-J-U"
@@ -12,26 +12,32 @@ export const DIMENSION_ORDER: DimensionKey[] = ["dgr", "val", "sol", "ten", "bts
 
 export type RadarScores = Record<DimensionKey, number>;
 
-export type ScenarioId = "sidang-gagal" | "pinjol" | "rundung-medsos" | "curhat-malam" | "capek-hidup";
+export type ScenarioId = "sidang-gagal" | "pinjol" | "rundung-medsos" | "curhat-malam" | "capek-hidup" | "burnout";
 
-export interface Character {
-  code: CharacterCode;
+export interface Plant {
+  code: PlantCode;
   nama: string;
   julukan: string;
   hashtag: [string, string];
   aksen: string;
-  bendaPenenang: string;
+  /** Fakta botani singkat. */
+  faktaBotani: string;
+  /** Hubungan fakta botani dengan gaya menolong. */
+  korelasi: string;
   gaya: string;
   blindSpot: string;
   kalimatKhas: string;
   hatiHati: string;
+  /** "Cara merawatmu" */
+  caraMerawat: string;
+  /** Skenario blind spot di Lab. */
   latihanLabId: ScenarioId;
   /** Urutan dgr-val-sol-ten-bts-tny. Dipakai bila tautan hasil tidak membawa ?r= */
   radarBawaan: RadarScores;
 }
 
 export interface QuizResult {
-  code: CharacterCode;
+  code: PlantCode;
   radar: RadarScores;
   bateraiEmpati: number;
 }

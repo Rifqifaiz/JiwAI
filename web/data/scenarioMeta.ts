@@ -38,6 +38,11 @@ export const scenarioMeta: ScenarioMeta[] = [
     durasi: "±6 menit", tingkat: "Sedang", persona: "Sekar, 19",
     pembuka: "capek bgt sumpah. rasanya capek hidup kayak gini terus",
   },
+  {
+    id: "burnout", judul: "Lelah Jadi Andalan", ringkas: "Tara kewalahan memikul kuliah dan organisasi.",
+    durasi: "±5 menit", tingkat: "Sedang", persona: "Tara, 20",
+    pembuka: "sori ganggu… aku kayaknya udah ga sanggup pegang semuanya deh",
+  },
 ];
 
 export const getScenarioMeta = (id: string) => scenarioMeta.find((s) => s.id === id);
@@ -45,3 +50,5 @@ export const getScenarioMeta = (id: string) => scenarioMeta.find((s) => s.id ===
 export const LAB_MIN_TURNS = 6;
 export const LAB_MAX_TURNS = 12;
 export const LAB_PASS_SCORE = 80;
+/** Sesi Penyegaran: Lab singkat 6 putaran dengan skenario acak. */
+export const LAB_REFRESH_TURNS = 6;

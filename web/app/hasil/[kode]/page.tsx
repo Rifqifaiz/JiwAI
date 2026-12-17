@@ -3,23 +3,23 @@ import { ArrowRight, Leaf } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { characters, getCharacter } from "@/data/characters";
+import { getPlant, plants } from "@/data/plants";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ResultCard } from "@/components/character/ResultCard";
+import { ResultCard } from "@/components/hasil/ResultCard";
 import { HasilCard, HasilGallery } from "@/components/hasil/HasilView";
 import { InstallHint } from "@/components/pwa/InstallHint";
 import { Button, Card, FadeIn } from "@/components/ui";
 
 export function generateStaticParams() {
-  return characters.map((c) => ({ kode: c.code }));
+  return plants.map((c) => ({ kode: c.code }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/hasil/[kode]">): Promise<Metadata> {
   const { kode } = await params;
-  const c = getCharacter(decodeURIComponent(kode));
+  const c = getPlant(decodeURIComponent(kode));
   if (!c) return {};
   const title = `${c.nama} · ${c.julukan}`;
-  const description = `${c.gaya} Kenali gaya menolongmu di JiwAI.`;
+  const description = `${c.julukan}. ${c.korelasi} Temukan tanamanmu di JiwAI.`;
   return {
     title: `${title} · JiwAI`,
     description,
@@ -30,11 +30,11 @@ export async function generateMetadata({ params }: PageProps<"/hasil/[kode]">): 
 
 export default async function HasilPage({ params }: PageProps<"/hasil/[kode]">) {
   const { kode } = await params;
-  const c = getCharacter(decodeURIComponent(kode));
+  const c = getPlant(decodeURIComponent(kode));
   if (!c) notFound();
 
   const fallbackCard = (
-    <ResultCard character={c} result={{ code: c.code, radar: c.radarBawaan, bateraiEmpati: c.radarBawaan.bts }} />
+    <ResultCard plant={c} result={{ code: c.code, radar: c.radarBawaan, bateraiEmpati: c.radarBawaan.bts }} />
   );
 
   return (
@@ -43,8 +43,14 @@ export default async function HasilPage({ params }: PageProps<"/hasil/[kode]">) 
       <FadeIn className="flex flex-col gap-4 px-5 pb-8 pt-2">
         {/* radar dari ?r= dibaca di klien; fallback = radar bawaan karakter */}
         <Suspense fallback={fallbackCard}>
-          <HasilCard character={c} />
+          <HasilCard plant={c} />
         </Suspense>
+
+        <Card tone="cream" className="flex flex-col gap-1.5">
+          <p className="text-label text-ink/75">Fakta tanamanmu</p>
+          <p className="text-body font-medium text-ink">{c.faktaBotani}</p>
+          <p className="text-[14px] leading-snug text-ink/80">{c.korelasi}</p>
+        </Card>
 
         <div className="mt-2 grid gap-3">
           <Card tone="sage">
@@ -58,7 +64,7 @@ export default async function HasilPage({ params }: PageProps<"/hasil/[kode]">) 
         </div>
 
         <Card className="flex flex-col gap-4 p-6">
-          <p className="text-subtitle text-ink">Ketahui cara mengelola blind spot ini lewat simulasi.</p>
+          <p className="text-subtitle text-ink">Latih blind spot-mu lewat simulasi, dan tumbuhkan tanamanmu sampai mekar.</p>
           <Button href={`/lab/${c.latihanLabId}`} block icon={<ArrowRight size={18} strokeWidth={1.5} />}>
             Coba di Lab Penjaga Sebaya
           </Button>
@@ -70,7 +76,7 @@ export default async function HasilPage({ params }: PageProps<"/hasil/[kode]">) 
 
         <InstallHint />
 
-        <HasilGallery character={c} />
+        <HasilGallery plant={c} />
 
         <Link
           href="/reda"

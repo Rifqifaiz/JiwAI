@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characters } from "@/data/characters";
+import { plants } from "@/data/plants";
 import { questions } from "@/data/questions";
 import {
   SCORE_TABLE,
@@ -97,8 +97,8 @@ describe("relasi", () => {
     expect(salingMelengkapi("L-S-J-U")).toEqual(["R-S-J-U", "R-S-J-G"]);
   });
   it("semua relasi menunjuk ke karakter yang ada", () => {
-    const codes = new Set(characters.map((c) => c.code));
-    for (const c of characters) {
+    const codes = new Set(plants.map((c) => c.code));
+    for (const c of plants) {
       [...temanSeirama(c.code), ...salingMelengkapi(c.code)].forEach((k) => expect(codes.has(k)).toBe(true));
     }
   });

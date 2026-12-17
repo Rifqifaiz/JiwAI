@@ -64,7 +64,21 @@ body {
   animation: breathe 9s ease-in-out infinite;
 }
 
+/* daun tanaman bergoyang sangat pelan */
+@keyframes plant-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+.plant-sway {
+  transform-box: view-box;
+  transform-origin: 50px 80px;
+  animation: plant-sway 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .plant-sway {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

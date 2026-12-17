@@ -1,17 +1,20 @@
 "use client";
 import { motion } from "framer-motion";
-import { Award, HeartHandshake, LogOut, Moon } from "lucide-react";
+import { Droplets, HeartHandshake, LogOut, Moon, Sprout } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, SoftNotice } from "@/components/ui";
 import { getApi, postApi, type FailStatus } from "@/lib/api";
 import { fadeUp } from "@/lib/motion";
+import { pullGarden, syncGarden } from "@/lib/garden";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
 import { ChatRoom, type EndReason } from "./ChatRoom";
 
 interface Me {
   certified: boolean;
+  resting?: boolean;
+  stage?: number;
   open: boolean;
   label: string;
   email?: string;
@@ -31,7 +34,10 @@ type View =
   | { kind: "fail"; status: FailStatus }
   | { kind: "me"; me: Me };
 
-/** Meja Penjaga Sebaya: masuk (magic link), gerbang sertifikat ≥80, piket, sesi chat + Bisikan Pelatih. */
+/**
+ * Meja Penjaga Sebaya: masuk (magic link), gerbang tahap Tanaman Muda (dijeda saat tanaman istirahat),
+ * piket, sesi chat + Bisikan Pelatih. Selesai sesi → kebun diperbarui (syarat tahap Mekar).
+ */
 export function HelperDesk() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [onDuty, setOnDuty] = useState(false);
@@ -45,6 +51,7 @@ export function HelperDesk() {
     if (!sb) return setView({ kind: "off" });
     const token = await accessToken();
     if (!token) return setView({ kind: "login" });
+    await syncGarden(); // unggah progres kebun di perangkat sebelum gerbang diperiksa
     const res = await getApi<Me>("/api/copilot/me", token);
     if (!res.ok) return setView(res.status === "unauthorized" ? { kind: "login" } : { kind: "fail", status: res.status });
     setView({ kind: "me", me: res.data });
@@ -67,8 +74,9 @@ export function HelperDesk() {
       const res = await postApi<{ session: DutySession | null }>("/api/copilot/duty", {}, await accessToken());
       if (!alive) return;
       if (!res.ok) {
-        setDutyFail(res.status);
         setOnDuty(false);
+        if (res.status === "resting" || res.status === "not_certified") return void loadMe();
+        setDutyFail(res.status);
         return;
       }
       setDutyFail(null);
@@ -80,7 +88,7 @@ export function HelperDesk() {
       alive = false;
       window.clearInterval(t);
     };
-  }, [onDuty, session]);
+  }, [onDuty, session, loadMe]);
 
   // keluar piket saat halaman ditutup
   useEffect(() => {
@@ -117,6 +125,7 @@ export function HelperDesk() {
           setSession(null);
           setLastEnd(reason);
           setOnDuty(false);
+          void pullGarden();
         }}
       />
     );
@@ -128,7 +137,7 @@ export function HelperDesk() {
         <section className="pt-6 pb-6">
           <p className="text-label text-ink/70">Khusus Penjaga Sebaya</p>
           <h1 className="mt-1 text-title text-ink">Meja Penolong</h1>
-          <p className="mt-2 text-body text-ink/75">Untuk penolong bersertifikat Lab Empati (skor ≥ 80).</p>
+          <p className="mt-2 text-body text-ink/75">Terbuka untuk penolong yang tanamannya sudah sampai tahap Tanaman Muda.</p>
         </section>
 
         <motion.div variants={fadeUp} initial="hidden" animate="show" className="flex flex-col gap-4">
@@ -137,24 +146,36 @@ export function HelperDesk() {
           {view.kind === "fail" && <SoftNotice status={view.status} onRetry={loadMe} />}
           {view.kind === "login" && (
             <Card className="flex flex-col gap-3">
-              <MagicLogin redirectPath="/cerita/penolong" note="Masuk dengan email yang kamu pakai saat menerbitkan sertifikat Lab." />
+              <MagicLogin redirectPath="/cerita/penolong" note="Masuk dengan email. Kebun di perangkat ini akan digabung ke akunmu." />
             </Card>
           )}
 
           {view.kind === "me" && !view.me.certified && (
             <Card className="flex flex-col items-center gap-3 py-8 text-center">
               <span className="grid size-14 place-items-center rounded-full bg-white/70">
-                <Award size={24} strokeWidth={1.5} aria-hidden />
+                <Sprout size={24} strokeWidth={1.5} aria-hidden />
               </span>
-              <p className="text-subtitle text-ink">Belum ada sertifikat</p>
-              <p className="text-body text-ink/75">Selesaikan satu skenario Lab Empati dengan skor minimal 80, lalu terbitkan sertifikat saat masuk dengan email ini.</p>
-              <Button href="/lab" size="md">
-                Ke Lab Empati
+              <p className="text-subtitle text-ink">Belum sampai Tanaman Muda</p>
+              <p className="text-body text-ink/75">
+                Tumbuhkan tanamanmu di Lab sampai tahap Tanaman Muda: lulus skenario blind spot-mu dengan skor minimal 80.
+              </p>
+              <Button href="/kebun" size="md">
+                Lihat Kebunku
               </Button>
             </Card>
           )}
 
-          {view.kind === "me" && view.me.certified && !view.me.open && (
+          {view.kind === "me" && view.me.certified && view.me.resting && (
+            <Card tone="sage" className="flex flex-col gap-3">
+              <p className="text-[15px] font-semibold text-ink">Tanamanmu sedang istirahat. Siram lagi lewat satu sesi singkat, yuk.</p>
+              <p className="text-[14px] text-ink/80">Mode Penolong dijeda sampai 1 Sesi Penyegaran selesai.</p>
+              <Button href="/lab/penyegaran" icon={<Droplets size={18} strokeWidth={1.5} />}>
+                Siram tanamanmu
+              </Button>
+            </Card>
+          )}
+
+          {view.kind === "me" && view.me.certified && !view.me.resting && !view.me.open && (
             <Card className="flex flex-col items-center gap-3 py-8 text-center">
               <span className="grid size-14 place-items-center rounded-full bg-white/70">
                 <Moon size={24} strokeWidth={1.5} aria-hidden />
@@ -164,7 +185,7 @@ export function HelperDesk() {
             </Card>
           )}
 
-          {view.kind === "me" && view.me.certified && view.me.open && (
+          {view.kind === "me" && view.me.certified && !view.me.resting && view.me.open && (
             <>
               <Card className="flex items-center gap-4">
                 <span className="relative grid size-11 place-items-center rounded-full bg-sage/40">

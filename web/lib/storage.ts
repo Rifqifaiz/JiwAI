@@ -18,7 +18,7 @@ export function writeJSON(key: string, value: unknown) {
 
 const SEEN_KEY = "jiwai:karakter-dilihat";
 
-/** Kode karakter yang pernah dilihat pengguna (miliknya atau dari tautan teman). */
+/** Kode tanaman yang pernah ditemui pengguna (miliknya atau dari tautan teman). */
 export function markSeen(code: string): string[] {
   const seen = new Set(readJSON<string[]>(SEEN_KEY, []));
   seen.add(code);

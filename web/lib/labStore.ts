@@ -28,10 +28,14 @@ export interface StoredRapor {
   certId?: string;
   certNama?: string;
   at: string;
+  /** Sesi Penyegaran */
+  refresh?: boolean;
 }
+/** Kunci rapor: id skenario, atau "penyegaran" untuk Sesi Penyegaran. */
+export const REFRESH_KEY = "penyegaran";
 const raporKey = (id: string) => `jiwai:rapor:${id}`;
-export const readRapor = (id: string) => readJSON<StoredRapor | null>(raporKey(id), null);
-export const saveRapor = (r: StoredRapor) => writeJSON(raporKey(r.scenarioId), r);
+export const readRapor = (key: string) => readJSON<StoredRapor | null>(raporKey(key), null);
+export const saveRapor = (r: StoredRapor, key: string = r.refresh ? REFRESH_KEY : r.scenarioId) => writeJSON(raporKey(key), r);
 
 /** Sesi berjalan (hanya selama tab terbuka). */
 export function readSession(id: string): { token: string; messages: { id: string; from: "me" | "them"; text: string }[] } | null {

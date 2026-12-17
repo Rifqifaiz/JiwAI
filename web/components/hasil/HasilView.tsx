@@ -2,18 +2,21 @@
 import { Download, Share2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ResultCard } from "@/components/character/ResultCard";
-import { CharacterGallery } from "@/components/character/CharacterGallery";
-import { CodeLegend } from "@/components/character/CodeLegend";
+import { PlantGallery } from "@/components/kebun/PlantGallery";
+import { CodeLegend } from "./CodeLegend";
+import { ResultCard } from "./ResultCard";
 import { Button } from "@/components/ui";
 import { decodeRadar } from "@/lib/quiz/score";
 import { renderPng, downloadBlob, shareImage } from "@/lib/share";
 import { markSeen } from "@/lib/storage";
-import type { Character } from "@/lib/types";
+import { useGarden } from "@/lib/garden";
+import type { Plant } from "@/lib/types";
 
 /** Kartu + tombol bagikan. Membaca radar dari ?r= (tanpa server). */
-export function HasilCard({ character: c }: { character: Character }) {
+export function HasilCard({ plant: c }: { plant: Plant }) {
   const params = useSearchParams();
+  const { garden } = useGarden();
+  const userStage = garden?.plantCode === c.code ? Math.max(1, garden.stage) : 1;
   const radar = decodeRadar(params.get("r")) ?? c.radarBawaan;
   const result = { code: c.code, radar, bateraiEmpati: radar.bts };
   const cardRef = useRef<HTMLElement>(null);
@@ -29,7 +32,7 @@ export function HasilCard({ character: c }: { character: Character }) {
     try {
       const blob = await renderPng(cardRef.current);
       const url = window.location.href;
-      const out = await shareImage(blob, filename, url, `Gaya menolongku: ${c.nama}. Kamu yang mana?`);
+      const out = await shareImage(blob, filename, url, `Aku ${c.nama}, ${c.julukan}. Kamu tanaman apa?`);
       if (out === "downloaded") setNote("Gambar tersimpan dan tautan sudah disalin.");
     } catch {
       setNote("Kartu belum bisa dibuat. Coba sekali lagi, ya.");
@@ -53,7 +56,7 @@ export function HasilCard({ character: c }: { character: Character }) {
 
   return (
     <>
-      <ResultCard ref={cardRef} character={c} result={result} />
+      <ResultCard ref={cardRef} plant={c} result={result} userStage={userStage as 1} />
       <CodeLegend code={c.code} />
       <div className="grid grid-cols-2 gap-3">
         <Button variant="primary" className="px-4!" disabled={busy !== null} onClick={onShare} icon={<Share2 size={18} strokeWidth={1.5} />}>
@@ -72,8 +75,8 @@ export function HasilCard({ character: c }: { character: Character }) {
   );
 }
 
-/** Galeri 16 karakter; ingat kode yang pernah dilihat di localStorage. */
-export function HasilGallery({ character: c }: { character: Character }) {
+/** Kebun 16 tanaman; ingat kode yang pernah ditemui di localStorage. */
+export function HasilGallery({ plant: c }: { plant: Plant }) {
   const [seen, setSeen] = useState<string[]>([c.code]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- baca penyimpanan browser setelah hidrasi
@@ -83,11 +86,11 @@ export function HasilGallery({ character: c }: { character: Character }) {
     <section className="mt-4" aria-labelledby="galeri">
       <div className="mb-3 flex items-baseline justify-between">
         <h2 id="galeri" className="text-subtitle text-ink">
-          16 Gaya Menolong
+          Kebun 16 tanaman
         </h2>
-        <span className="text-label text-ink/70">{seen.length} dari 16 terbuka</span>
+        <span className="text-label text-ink/70">{seen.length} dari 16 ditemui</span>
       </div>
-      <CharacterGallery owned={seen} current={c.code} />
+      <PlantGallery owned={seen} current={c.code} />
     </section>
   );
 }

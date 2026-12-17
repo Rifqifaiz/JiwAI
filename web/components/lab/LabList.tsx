@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, ChevronRight, Clock, Play } from "lucide-react";
+import { Check, ChevronRight, Clock, Droplets, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card, Chip, ProgressBar } from "@/components/ui";
 import { scenarioMeta } from "@/data/scenarioMeta";
@@ -72,6 +72,20 @@ export function LabList() {
           );
         })}
       </ul>
+
+      <Link
+        href="/lab/penyegaran"
+        className="mt-4 flex items-center gap-4 rounded-card bg-sage/30 p-4 shadow-soft transition-transform duration-200 ease-calm active:scale-[0.99]"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/70" aria-hidden>
+          <Droplets size={18} strokeWidth={1.5} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">Sesi Penyegaran</span>
+          <span className="mt-1 block text-label text-ink/70">6 putaran · skenario acak · menyiram tanamanmu</span>
+        </span>
+        <ChevronRight size={18} strokeWidth={1.5} className="text-ink/50" aria-hidden />
+      </Link>
     </>
   );
 }

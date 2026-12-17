@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useCrisis } from "@/components/layout/CrisisProvider";
 import { Button, ChatInput, ChatList, SoftNotice } from "@/components/ui";
-import { LAB_MAX_TURNS, LAB_MIN_TURNS, type ScenarioMeta } from "@/data/scenarioMeta";
+import { LAB_MAX_TURNS, LAB_MIN_TURNS, LAB_REFRESH_TURNS, type ScenarioMeta } from "@/data/scenarioMeta";
 import { postApi, streamApi, type FailStatus } from "@/lib/api";
 import { detectCrisis } from "@/lib/crisisRadar";
-import { readSession, saveProgress, saveRapor, saveSession, type StoredRapor } from "@/lib/labStore";
+import { recordLeaf } from "@/lib/garden";
+import { clearRefreshPick } from "./RefreshSession";
+import type { PracticeLeaf } from "@/lib/growth";
+import { REFRESH_KEY, readSession, saveProgress, saveRapor, saveSession, type StoredRapor } from "@/lib/labStore";
 import type { ChatMessage } from "@/lib/types";
 
 const STATE_MARK = "\u0000__STATE__:";
@@ -18,8 +21,12 @@ const mid = () => `l${Date.now()}${++seq}`;
 /**
  * Roleplay Lab: Agen A membalas (stream), state sesi dijaga server sebagai token bertanda tangan.
  * Setelah 12 putaran atau "Selesai" (≥6 putaran) → Agen B menilai.
+ * Sesi Penyegaran (`refresh`): skenario acak, 6 putaran, menyiram tanaman yang istirahat.
+ * Setiap rapor menumbuhkan satu daun latihan di Kebunku.
  */
-export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
+export function RoleplayView({ scenario, refresh = false }: { scenario: ScenarioMeta; refresh?: boolean }) {
+  const sessionKey = refresh ? REFRESH_KEY : scenario.id;
+  const maxTurns = refresh ? LAB_REFRESH_TURNS : LAB_MAX_TURNS;
   const router = useRouter();
   const { openCrisis } = useCrisis();
   const [messages, setMessages] = useState<ChatMessage[]>([{ id: "p0", from: "them", text: scenario.pembuka }]);
@@ -34,13 +41,13 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
 
   // lanjutkan sesi yang belum selesai di tab ini
   useEffect(() => {
-    const s = readSession(scenario.id);
+    const s = readSession(sessionKey);
     if (s) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- baca penyimpanan browser setelah hidrasi
       setToken(s.token);
       setMessages(s.messages);
     }
-  }, [scenario.id]);
+  }, [sessionKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -49,13 +56,13 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
   function lock() {
     setLocked(true);
     setFail("crisis");
-    saveSession(scenario.id, null);
+    saveSession(sessionKey, null);
     openCrisis();
   }
 
   async function send() {
     const text = draft.trim();
-    if (!text || busy || locked || putaran >= LAB_MAX_TURNS) return;
+    if (!text || busy || locked || putaran >= maxTurns) return;
     // Pengguna berperan sebagai penolong: Radar hanya memeriksa pernyataan tentang dirinya sendiri
     if (detectCrisis(text, { mode: "self" }).flagged) return lock();
 
@@ -66,7 +73,7 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
     setBusy("chat");
     setFail(null);
     const replyId = mid();
-    const res = await streamApi("/api/lab/chat", { scenarioId: scenario.id, state: token, message: text }, (shown) =>
+    const res = await streamApi("/api/lab/chat", { scenarioId: scenario.id, state: token, message: text, ...(refresh && !token ? { refresh: true } : {}) }, (shown) =>
       setMessages([...history, { id: replyId, from: "them", text: shown }])
     );
     setBusy(null);
@@ -80,21 +87,24 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
     const next: ChatMessage[] = [...history, { id: replyId, from: "them", text: reply.trim() }];
     setMessages(next);
     setToken(newToken);
-    saveSession(scenario.id, { token: newToken, messages: next as { id: string; from: "me" | "them"; text: string }[] });
-    if (next.filter((m) => m.from === "me").length >= LAB_MAX_TURNS) void evaluate(newToken);
+    saveSession(sessionKey, { token: newToken, messages: next as { id: string; from: "me" | "them"; text: string }[] });
+    if (next.filter((m) => m.from === "me").length >= maxTurns) void evaluate(newToken);
   }
 
   async function evaluate(t = token) {
     if (!t || busy === "eval") return;
     setBusy("eval");
     setFail(null);
-    const res = await postApi<Omit<StoredRapor, "at">>("/api/lab/evaluate", { state: t });
+    const res = await postApi<Omit<StoredRapor, "at"> & { leaf?: PracticeLeaf }>("/api/lab/evaluate", { state: t });
     setBusy(null);
     if (!res.ok) return setFail(res.status);
-    saveRapor({ ...res.data, at: new Date().toISOString() });
-    saveProgress(scenario.id, { skor: res.data.rapor.skorTotal, lulus: res.data.lulus });
-    saveSession(scenario.id, null);
-    router.push(`/lab/${scenario.id}/rapor`);
+    const { leaf, ...rapor } = res.data;
+    saveRapor({ ...rapor, refresh: !!rapor.refresh, at: new Date().toISOString() });
+    if (!rapor.refresh) saveProgress(scenario.id, { skor: rapor.rapor.skorTotal, lulus: rapor.lulus });
+    if (leaf) recordLeaf(leaf);
+    saveSession(sessionKey, null);
+    if (rapor.refresh) clearRefreshPick();
+    router.push(rapor.refresh ? "/lab/penyegaran/rapor" : `/lab/${scenario.id}/rapor`);
   }
 
   const canFinish = putaran >= LAB_MIN_TURNS && !busy && !locked;
@@ -113,13 +123,16 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
               <Bot size={12} strokeWidth={1.5} aria-hidden /> Simulasi AI · bukan orang sungguhan
             </p>
           </div>
-          <span className="rounded-full bg-white/70 px-3 py-1 text-label tabular-nums text-ink" aria-label={`Putaran ${putaran} dari ${LAB_MAX_TURNS}`}>
-            {putaran}/{LAB_MAX_TURNS}
+          <span className="rounded-full bg-white/70 px-3 py-1 text-label tabular-nums text-ink" aria-label={`Putaran ${putaran} dari ${maxTurns}`}>
+            {putaran}/{maxTurns}
           </span>
         </div>
       </div>
 
       <div className="flex-1 px-5 py-4">
+        {refresh && (
+          <p className="mx-auto mb-2 w-fit rounded-full bg-sage/40 px-3 py-1 text-label font-medium text-ink">Sesi Penyegaran · {LAB_REFRESH_TURNS} putaran</p>
+        )}
         <p className="mx-auto mb-5 max-w-[30ch] text-center text-label text-ink/70">{scenario.ringkas}</p>
         <ChatList messages={messages} />
         {busy === "chat" && messages[messages.length - 1]?.from === "me" && (
@@ -128,7 +141,7 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
         {busy === "eval" && <p className="mt-6 text-center text-body text-ink/75">Menyusun rapormu…</p>}
         {fail && (
           <div className="mt-5">
-            <SoftNotice status={fail} onRetry={putaran >= LAB_MAX_TURNS ? () => evaluate() : undefined} />
+            <SoftNotice status={fail} onRetry={putaran >= maxTurns ? () => evaluate() : undefined} />
           </div>
         )}
         <div className="mt-6 flex justify-center">
@@ -146,7 +159,7 @@ export function RoleplayView({ scenario }: { scenario: ScenarioMeta }) {
         <div ref={bottomRef} />
       </div>
 
-      {!locked && putaran < LAB_MAX_TURNS && (
+      {!locked && putaran < maxTurns && (
         <div className="sticky bottom-0 bg-gradient-to-t from-sage/60 to-transparent px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-4">
           <ChatInput value={draft} onChange={setDraft} onSend={send} disabled={!!busy} maxLength={800} />
         </div>

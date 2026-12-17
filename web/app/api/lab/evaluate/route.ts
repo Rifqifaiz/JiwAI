@@ -1,6 +1,7 @@
 /**
  * Agen B — Evaluator. Menilai transkrip dari state bertanda tangan (bukan dari klien),
- * memvalidasi keluaran dengan zod, dan menerbitkan token kelulusan bila skor ≥ 80.
+ * memvalidasi keluaran dengan zod, menerbitkan token kelulusan bila skor ≥ 80,
+ * dan token daun latihan untuk Sistem Tumbuh.
  */
 import { z } from "zod";
 import { LAB_MIN_TURNS, LAB_PASS_SCORE } from "@/data/scenarioMeta";
@@ -8,7 +9,7 @@ import { scenarioScripts } from "@/data/scenarios";
 import { labEvaluatorSystem } from "@/lib/prompts/labEvaluator";
 import { AiError, aiJSON } from "@/lib/server/claude";
 import { aiError, badRequest, limited, ok, readBody, unavailable } from "@/lib/server/http";
-import { readLabState, signPass, turnsOf } from "@/lib/server/labState";
+import { readLabState, signLeaf, signPass, turnsOf } from "@/lib/server/labState";
 import { rateLimit } from "@/lib/server/rateLimit";
 
 const Body = z.object({ state: z.string() });
@@ -65,8 +66,18 @@ export async function POST(req: Request) {
     const lulus = skorTotal >= LAB_PASS_SCORE;
 
     const rapor: RaporOut = { ...raw, skorTotal, kutipan };
-    const passToken = lulus ? signPass({ jti: crypto.randomUUID(), scenarioId: state.scenarioId, skor: skorTotal }) : null;
-    return ok({ rapor, lulus, passToken, scenarioId: state.scenarioId });
+    const refresh = !!state.refresh;
+    // Sertifikat hanya dari latihan penuh; Sesi Penyegaran tetap menumbuhkan daun.
+    const passToken = lulus && !refresh ? signPass({ jti: crypto.randomUUID(), scenarioId: state.scenarioId, skor: skorTotal }) : null;
+    const leaf = { jti: state.sid, scenarioId: state.scenarioId, skor: skorTotal, refresh, at: new Date().toISOString() };
+    return ok({
+      rapor,
+      lulus,
+      passToken,
+      scenarioId: state.scenarioId,
+      refresh,
+      leaf: { id: leaf.jti, scenarioId: leaf.scenarioId, skor: leaf.skor, refresh, at: leaf.at, token: signLeaf(leaf) },
+    });
   } catch (err) {
     if (err instanceof AiError && err.kind === "unconfigured") return unavailable();
     return aiError();

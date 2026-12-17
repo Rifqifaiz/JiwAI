@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FlaskConical, Home, Leaf, MessagesSquare } from "lucide-react";
+import { FlaskConical, Home, MessagesSquare, Sprout, Wind } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const items = [
   { href: "/", label: "Beranda", Icon: Home },
   { href: "/lab", label: "Lab", Icon: FlaskConical },
+  { href: "/kebun", label: "Kebun", Icon: Sprout },
   { href: "/cerita", label: "Cerita", Icon: MessagesSquare },
-  { href: "/reda", label: "Reda", Icon: Leaf },
+  { href: "/reda", label: "Reda", Icon: Wind },
 ];
 
 export function BottomNav() {
@@ -24,7 +25,7 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] transition-colors duration-200",
+                  "flex min-h-12 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] transition-colors duration-200",
                   active ? "text-ink font-semibold" : "text-ink/70"
                 )}
               >

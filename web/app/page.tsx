@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, FlaskConical, HeartHandshake, Leaf, MessagesSquare } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { CharacterStrip } from "@/components/character/CharacterStrip";
+import { KebunkuCard } from "@/components/kebun/KebunkuCard";
+import { PlantStrip } from "@/components/kebun/PlantStrip";
 import { Button, FadeIn } from "@/components/ui";
 import { menuCards } from "@/data/features";
 
@@ -33,6 +34,7 @@ export default function Beranda() {
           </Link>
         </section>
 
+        <KebunkuCard />
         <section aria-label="Fitur JiwAI" className="grid grid-cols-2 gap-3">
           {menuCards.map((m) => {
             const Icon = icons[m.icon];
@@ -60,9 +62,9 @@ export default function Beranda() {
             <h2 id="karakter" className="text-subtitle text-ink">
               Kamu yang mana?
             </h2>
-            <span className="text-label text-ink/70">16 gaya menolong</span>
+            <span className="text-label text-ink/70">16 tanaman</span>
           </div>
-          <CharacterStrip />
+          <PlantStrip />
         </section>
 
         <p className="mt-10 text-center text-label text-ink/70">

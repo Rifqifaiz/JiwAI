@@ -1,4 +1,4 @@
-import { dimensions } from "@/data/characters";
+import { dimensions } from "@/data/plants";
 import { shade } from "@/lib/color";
 import type { RadarScores } from "@/lib/types";
 

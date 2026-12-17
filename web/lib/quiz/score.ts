@@ -2,7 +2,7 @@
  * Logika skor Kartu Karakter. 100% berjalan di browser:
  * jawaban tidak pernah dikirim ke server dan tidak disimpan.
  */
-import { DIMENSION_ORDER, type CharacterCode, type DimensionKey, type QuizResult, type RadarScores } from "@/lib/types";
+import { DIMENSION_ORDER, type PlantCode, type DimensionKey, type QuizResult, type RadarScores } from "@/lib/types";
 
 type Pole = "R" | "L" | "T" | "S" | "H" | "J" | "G" | "U";
 type Delta = Partial<Record<DimensionKey, number>>;
@@ -68,7 +68,7 @@ export function computeResult(answers: number[]): QuizResult {
   const arah = pick("G", "U", () => (radar.tny >= 60 ? "U" : "G"));
 
   return {
-    code: `${fokus}-${tempo}-${energi}-${arah}` as CharacterCode,
+    code: `${fokus}-${tempo}-${energi}-${arah}` as PlantCode,
     radar,
     bateraiEmpati: radar.bts,
   };
@@ -78,17 +78,17 @@ export function computeResult(answers: number[]): QuizResult {
 
 const FLIP: Record<string, string> = { R: "L", L: "R", T: "S", S: "T", H: "J", J: "H", G: "U", U: "G" };
 
-function flip(code: CharacterCode, positions: number[]): CharacterCode {
+function flip(code: PlantCode, positions: number[]): PlantCode {
   const parts = code.split("-");
   positions.forEach((i) => (parts[i] = FLIP[parts[i]]));
-  return parts.join("-") as CharacterCode;
+  return parts.join("-") as PlantCode;
 }
 
 /** Teman Seirama = huruf Tempo dibalik, dan huruf Energi dibalik. */
-export const temanSeirama = (code: CharacterCode): [CharacterCode, CharacterCode] => [flip(code, [1]), flip(code, [2])];
+export const temanSeirama = (code: PlantCode): [PlantCode, PlantCode] => [flip(code, [1]), flip(code, [2])];
 
 /** Saling Melengkapi = huruf Fokus dibalik, dan huruf Fokus + Arah dibalik. */
-export const salingMelengkapi = (code: CharacterCode): [CharacterCode, CharacterCode] => [
+export const salingMelengkapi = (code: PlantCode): [PlantCode, PlantCode] => [
   flip(code, [0]),
   flip(code, [0, 3]),
 ];
