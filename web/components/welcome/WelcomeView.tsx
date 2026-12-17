@@ -1,24 +1,16 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, LogIn, Sprout } from "lucide-react";
 import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, FadeIn } from "@/components/ui";
 import { useGarden } from "@/lib/garden";
-import { endDemo, isDemo, markWelcomed, startDemo } from "@/lib/welcome";
 import { IdlePlants } from "./IdlePlants";
 
-/** Halaman awal: masuk / daftar, coba akun demo, atau jelajahi tanpa akun. */
+/** Halaman awal (/): masuk / daftar, atau mulai tanpa akun (progres disimpan di perangkat). */
 export function WelcomeView() {
-  const router = useRouter();
   const { loggedIn } = useGarden();
   const [login, setLogin] = useState(false);
-
-  function go(path: string) {
-    markWelcomed();
-    router.push(path);
-  }
 
   return (
     <>
@@ -37,50 +29,31 @@ export function WelcomeView() {
 
         <div className="mt-8 flex flex-col gap-3">
           {loggedIn ? (
-            <Button size="lg" block onClick={() => go("/")} icon={<ArrowRight size={18} strokeWidth={1.5} />}>
+            <Button size="lg" block href="/beranda" icon={<ArrowRight size={18} strokeWidth={1.5} />}>
               Kamu sudah masuk · Lanjut
             </Button>
           ) : login ? (
             <div className="rounded-card bg-white/55 p-4 shadow-soft">
               <MagicLogin
-                redirectPath="/"
+                redirectPath="/beranda"
                 note="Masukkan email. Kami kirim tautan masuk, tanpa kata sandi. Akun baru dibuat otomatis."
               />
             </div>
           ) : (
-            <Button
-              size="lg"
-              block
-              icon={<LogIn size={18} strokeWidth={1.5} />}
-              onClick={() => {
-                if (isDemo()) endDemo();
-                markWelcomed();
-                setLogin(true);
-              }}
-            >
+            <Button size="lg" block icon={<LogIn size={18} strokeWidth={1.5} />} onClick={() => setLogin(true)}>
               Masuk atau daftar
             </Button>
           )}
-          <Button
-            variant="secondary"
-            size="lg"
-            block
-            icon={<Sprout size={18} strokeWidth={1.5} />}
-            onClick={() => {
-              startDemo();
-              router.push("/kebun");
-            }}
-          >
-            Coba akun demo
-          </Button>
-          <Button variant="ghost" block onClick={() => go("/")}>
-            Jelajahi tanpa akun
-          </Button>
+          {!loggedIn && (
+            <Button variant="secondary" size="lg" block href="/beranda" icon={<Sprout size={18} strokeWidth={1.5} />}>
+              Mulai tanpa akun
+            </Button>
+          )}
         </div>
 
         <p className="mx-auto mt-6 max-w-[34ch] text-center text-[12.5px] leading-relaxed text-ink/60">
-          Kuis, Ruang Reda, dan Kartu Krisis bisa dipakai tanpa akun. Akun menyimpan kebunmu dan membuka Mode Penolong.
-          Akun demo hanya berisi kebun contoh di perangkat ini.
+          Tanpa akun, kuis, Lab, Kebun, Ruang Reda, dan Kartu Krisis tetap bisa dipakai. Progresmu disimpan di
+          perangkat ini, dan ikut pindah ke akun saat kamu masuk nanti. Mode Penolong butuh akun.
         </p>
       </FadeIn>
     </>

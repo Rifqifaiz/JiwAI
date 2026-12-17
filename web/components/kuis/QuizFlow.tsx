@@ -70,7 +70,7 @@ export function QuizFlow() {
     if (phase === "loading") return setPhase("question");
     if (phase === "question" && index > 0) return setIndex((i) => i - 1);
     if (phase === "question") return setPhase("intro");
-    router.push("/");
+    router.push("/beranda");
   }
 
   return (

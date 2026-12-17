@@ -142,7 +142,7 @@ export function CeritaSession() {
             <Button href="/reda" variant="secondary" size="lg" block icon={<Leaf size={18} strokeWidth={1.5} />}>
               Tenangkan diri di Ruang Reda
             </Button>
-            <Button href="/" variant="ghost" size="md" block>
+            <Button href="/beranda" variant="ghost" size="md" block>
               Kembali ke beranda
             </Button>
           </Centered>

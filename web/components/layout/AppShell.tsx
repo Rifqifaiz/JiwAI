@@ -8,7 +8,7 @@ import { BottomNav } from "@/components/ui/BottomNav";
 import { CrisisProvider } from "./CrisisProvider";
 
 /** Rute yang fokus (layar chat / kuis): bottom nav disembunyikan. */
-const HIDE_NAV = [/^\/mulai/, /^\/kuis/, /^\/lab\/[^/]+$/, /^\/cerita\/sesi/, /^\/cerita\/penolong/];
+const HIDE_NAV = [/^\/$/, /^\/kuis/, /^\/lab\/[^/]+$/, /^\/cerita\/sesi/, /^\/cerita\/penolong/];
 
 /**
  * Bingkai HP: di layar lebar konten ditaruh di tengah (maks 430px)

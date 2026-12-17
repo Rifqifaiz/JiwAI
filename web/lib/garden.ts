@@ -18,20 +18,26 @@ const EVENT = "jiwai:kebun-berubah";
 const GROWTH_KEY = "jiwai:tumbuh-baru";
 
 export function readGarden(): Garden | null {
+  dropLegacyDemo();
   const g = readJSON<Garden | null>(KEY, null);
   return g && typeof g === "object" ? { ...emptyGarden(), ...g } : null;
 }
 
-/** Mode akun demo: kebun contoh di perangkat, tidak disinkronkan. */
-export const DEMO_KEY = "jiwai:demo";
-export const isDemo = () => readJSON<boolean>(DEMO_KEY, false) === true;
-
-/** Ganti (atau hapus) kebun di perangkat. Dipakai halaman awal untuk akun demo. */
-export function replaceGarden(g: Garden | null) {
-  if (g) return writeGarden(g);
+/**
+ * Versi lama punya "akun demo" berisi kebun contoh. Kebun contoh itu dibuang sekali,
+ * dan kebun tamu sebelumnya (bila ada) dikembalikan, supaya progres palsu tidak tersisa.
+ */
+let legacyChecked = false;
+function dropLegacyDemo() {
+  if (legacyChecked) return;
+  legacyChecked = true;
   try {
-    window.localStorage.removeItem(KEY);
-    window.dispatchEvent(new Event(EVENT));
+    if (window.localStorage.getItem("jiwai:demo") === null) return;
+    const before = window.localStorage.getItem("jiwai:kebun-sebelum-demo");
+    if (before && before !== "null") window.localStorage.setItem(KEY, before);
+    else window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem("jiwai:demo");
+    window.localStorage.removeItem("jiwai:kebun-sebelum-demo");
   } catch {
     /* abaikan */
   }
@@ -66,7 +72,6 @@ function adoptServer(server: Garden, local: Garden | null): Garden {
  */
 export async function syncGarden(quiz?: { code: PlantCode; radar: string | null }): Promise<Garden | null> {
   const local = readGarden();
-  if (isDemo()) return local; // kebun contoh tidak pernah dikirim ke akun
   const token = await accessToken();
   if (!token) return local;
   const res = await postApi<{ garden: Garden | null }>(

@@ -5,7 +5,7 @@ import { FlaskConical, Home, MessagesSquare, Sprout, Wind } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const items = [
-  { href: "/", label: "Beranda", Icon: Home },
+  { href: "/beranda", label: "Beranda", Icon: Home },
   { href: "/lab", label: "Lab", Icon: FlaskConical },
   { href: "/kebun", label: "Kebun", Icon: Sprout },
   { href: "/cerita", label: "Cerita", Icon: MessagesSquare },
@@ -18,7 +18,7 @@ export function BottomNav() {
     <nav aria-label="Navigasi utama" className="sticky bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2">
       <ul className="flex items-center bg-paper/85 backdrop-blur-md justify-around rounded-full px-2 py-1 shadow-lift">
         {items.map(({ href, label, Icon }) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
+          const active = path.startsWith(href);
           return (
             <li key={href}>
               <Link

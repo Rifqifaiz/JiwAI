@@ -21,7 +21,7 @@ export function PageHeader({
   const backCls =
     "-ml-2 grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5";
   let leftNode: ReactNode = left ?? (
-    <Link href="/" aria-label="JiwAI, ke Beranda" className="flex min-h-11 items-center">
+    <Link href="/beranda" aria-label="JiwAI, ke Beranda" className="flex min-h-11 items-center">
       <Logo size="sm" />
     </Link>
   );
