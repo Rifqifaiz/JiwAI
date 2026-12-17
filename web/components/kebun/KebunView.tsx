@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ResultCard } from "@/components/hasil/ResultCard";
+import { DemoBanner } from "@/components/welcome/DemoBanner";
 import { PlantAvatar } from "@/components/plants/PlantAvatar";
 import { Button, Card, FadeIn, ProgressBar } from "@/components/ui";
 import { getPlant } from "@/data/plants";
@@ -91,6 +92,7 @@ export function KebunView() {
   return (
     <>
       <PageHeader />
+      <DemoBanner />
       <FadeIn className="flex flex-col gap-4 px-5 pb-8 pt-2">
         <section className="pt-4">
           <p className="text-label text-ink/70">Kebunku</p>

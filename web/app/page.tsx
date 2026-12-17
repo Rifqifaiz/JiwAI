@@ -5,6 +5,8 @@ import { KebunkuCard } from "@/components/kebun/KebunkuCard";
 import { PlantStrip } from "@/components/kebun/PlantStrip";
 import { Button, FadeIn } from "@/components/ui";
 import { menuCards } from "@/data/features";
+import { DemoBanner } from "@/components/welcome/DemoBanner";
+import { WelcomeGate } from "@/components/welcome/WelcomeGate";
 
 const icons = { flask: FlaskConical, messages: MessagesSquare, leaf: Leaf, home: HeartHandshake };
 
@@ -12,6 +14,8 @@ export default function Beranda() {
   return (
     <>
       <PageHeader />
+      <WelcomeGate />
+      <DemoBanner />
       <FadeIn className="flex flex-col px-5 pb-8">
         <section className="pt-10 pb-8">
           <h1 className="text-display text-ink">Seberapa baik kamu menjadi pendengar?</h1>

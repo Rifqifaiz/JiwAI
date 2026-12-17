@@ -133,8 +133,10 @@ export function PlantAvatar({
               </g>
             ) : (
               <g>
-                <circle cx={43.5} cy={99} r={2.2} fill={INK} />
-                <circle cx={56.5} cy={99} r={2.2} fill={INK} />
+                <g className="plant-eyes">
+                  <circle cx={43.5} cy={99} r={2.2} fill={INK} />
+                  <circle cx={56.5} cy={99} r={2.2} fill={INK} />
+                </g>
                 <path d="M46.6 103.6 Q50 106.8 53.4 103.6" stroke={INK} strokeWidth={1.6} fill="none" strokeLinecap="round" />
                 <ellipse cx={38.4} cy={103.2} rx={2.6} ry={1.5} fill={mix(POT, "#E3A9A0", 0.55)} opacity={0.7} />
                 <ellipse cx={61.6} cy={103.2} rx={2.6} ry={1.5} fill={mix(POT, "#E3A9A0", 0.55)} opacity={0.7} />

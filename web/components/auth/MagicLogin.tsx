@@ -52,7 +52,7 @@ export function MagicLogin({ redirectPath, note }: { redirectPath: string; note?
         {state === "sending" ? "Mengirim…" : "Kirim tautan masuk"}
       </Button>
       {state === "error" && <p className="text-center text-label text-ink/75">Belum berhasil. Coba sekali lagi, ya.</p>}
-      {state === "off" && <p className="text-center text-label text-ink/75">Akun penolong belum aktif di server ini.</p>}
+      {state === "off" && <p className="text-center text-label text-ink/75">Login belum aktif di server ini. Coba akun demo dulu, ya.</p>}
     </form>
   );
 }

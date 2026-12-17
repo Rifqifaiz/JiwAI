@@ -22,6 +22,21 @@ export function readGarden(): Garden | null {
   return g && typeof g === "object" ? { ...emptyGarden(), ...g } : null;
 }
 
+/** Mode akun demo: kebun contoh di perangkat, tidak disinkronkan. */
+export const DEMO_KEY = "jiwai:demo";
+export const isDemo = () => readJSON<boolean>(DEMO_KEY, false) === true;
+
+/** Ganti (atau hapus) kebun di perangkat. Dipakai halaman awal untuk akun demo. */
+export function replaceGarden(g: Garden | null) {
+  if (g) return writeGarden(g);
+  try {
+    window.localStorage.removeItem(KEY);
+    window.dispatchEvent(new Event(EVENT));
+  } catch {
+    /* abaikan */
+  }
+}
+
 function writeGarden(g: Garden) {
   writeJSON(KEY, g);
   try {
@@ -51,6 +66,7 @@ function adoptServer(server: Garden, local: Garden | null): Garden {
  */
 export async function syncGarden(quiz?: { code: PlantCode; radar: string | null }): Promise<Garden | null> {
   const local = readGarden();
+  if (isDemo()) return local; // kebun contoh tidak pernah dikirim ke akun
   const token = await accessToken();
   if (!token) return local;
   const res = await postApi<{ garden: Garden | null }>(
