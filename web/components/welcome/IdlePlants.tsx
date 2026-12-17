@@ -106,7 +106,7 @@ export function IdlePlants() {
           hop("kiri");
           window.setTimeout(() => hop("kanan"), 120);
         }}
-        className="absolute z-30 left-[54%] top-[10%] -translate-x-1/2 p-2"
+        className="absolute z-20 left-[54%] top-[10%] -translate-x-1/2 p-2"
         animate={{ y: [0, -5, 0], scale: [1, 1.06, 1] }}
         transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
         whileTap={{ scale: 1.3 }}
@@ -131,6 +131,27 @@ export function IdlePlants() {
           </motion.span>
         ))}
       </AnimatePresence>
+
+      {/* sapaan selalu di lapisan paling depan (di atas ikon hati & tanaman) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 mx-auto h-[186px] w-[264px]">
+        <AnimatePresence>
+          {bubble && (
+            <motion.p
+              key={bubble.id}
+              role="status"
+              initial={{ opacity: 0, y: 6, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.25 }}
+              className={`pointer-events-none absolute -top-3 w-max max-w-[160px] rounded-[14px] bg-white/95 px-3 py-1.5 text-[12.5px] font-medium leading-snug text-ink shadow-soft ${
+                bubble.side === "kiri" ? "left-0" : "right-0"
+              }`}
+            >
+              {bubble.text}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* dua tanaman */}
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-center">
@@ -157,25 +178,6 @@ export function IdlePlants() {
                   <PlantAvatar code={p.code} stage={p.stage} px={150} title={p.nama} />
                 </motion.button>
               </motion.div>
-
-              {/* sapaan */}
-              <AnimatePresence>
-                {bubble?.side === side && (
-                  <motion.p
-                    key={bubble.id}
-                    role="status"
-                    initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.25 }}
-                    className={`pointer-events-none absolute -top-3 z-20 w-max max-w-[150px] rounded-[14px] bg-white/90 px-3 py-1.5 text-[12.5px] font-medium leading-snug text-ink shadow-soft ${
-                      side === "kiri" ? "left-0" : "right-0"
-                    }`}
-                  >
-                    {bubble.text}
-                  </motion.p>
-                )}
-              </AnimatePresence>
             </motion.div>
           );
         })}
