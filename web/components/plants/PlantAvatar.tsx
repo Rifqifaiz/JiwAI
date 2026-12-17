@@ -11,6 +11,7 @@ const SIZES = { xs: 36, sm: 48, md: 76, lg: 148 } as const;
 const SAGE = "#A3B18A";
 const POT = "#EFE6D8";
 const POT_RIM = "#E6DBCA";
+const LIMB_LINE = "#D8CBB6";
 const SOIL = "#8E7B66";
 const INK = "#283618";
 
@@ -75,10 +76,26 @@ export function PlantAvatar({
       <svg viewBox="0 0 100 120" width={w} height={w * 1.2} role="img" aria-label={label}>
         <g opacity={locked ? 0.5 : 1}>
           {/* bayangan */}
-          <ellipse cx={50} cy={117} rx={24} ry={2.2} fill={INK} opacity={locked ? 0 : 0.07} />
+          <ellipse cx={50} cy={118.4} rx={24} ry={1.6} fill={INK} opacity={locked ? 0 : 0.07} />
           {/* tanaman (di belakang bibir pot) */}
           <g transform={resting ? "translate(50 80) rotate(6) scale(1 0.95) translate(-50 -80)" : undefined}>
             <g className={locked || resting ? undefined : "plant-sway"}>{plant}</g>
+          </g>
+          {/* tangan & kaki mungil (di belakang pot) */}
+          <g fill={locked ? SAGE : POT_RIM} stroke={locked ? "none" : LIMB_LINE} strokeWidth={0.7}>
+            {resting ? (
+              <>
+                <path d="M27.6 95 Q22.6 99 23.4 104.6 Q24.4 106.6 26.2 105 Q26.6 100.6 29.4 98Z" />
+                <path d="M72.4 95 Q77.4 99 76.6 104.6 Q75.6 106.6 73.8 105 Q73.4 100.6 70.6 98Z" />
+              </>
+            ) : (
+              <>
+                <path d="M27.4 94.6 Q21.4 93.6 18.6 98.4 Q18.2 100.8 20.6 100.6 Q23.4 97.8 28.4 99Z" />
+                <path d="M72.6 94.6 Q78.6 93.6 81.4 98.4 Q81.8 100.8 79.4 100.6 Q76.6 97.8 71.6 99Z" />
+              </>
+            )}
+            <ellipse cx={40.5} cy={116.4} rx={4.4} ry={2.6} />
+            <ellipse cx={59.5} cy={116.4} rx={4.4} ry={2.6} />
           </g>
           {/* pot */}
           <path d="M24 86 L76 86 L71.2 112.6 Q70.6 116 67 116 L33 116 Q29.4 116 28.8 112.6Z" fill={locked ? SAGE : POT} />
