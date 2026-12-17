@@ -64,27 +64,27 @@ body {
   animation: breathe 9s ease-in-out infinite;
 }
 
-/* daun tanaman bergoyang sangat pelan */
+/* daun tanaman bergoyang sangat pelan (berporos di pinggul tiap karakter) */
 @keyframes plant-sway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50% { transform: rotate(1.2deg); }
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
 }
 .plant-sway {
   transform-box: view-box;
-  transform-origin: 50px 80px;
-  animation: plant-sway 7s ease-in-out infinite;
+  transform-origin: 0 0;
+  animation: plant-sway 6.8s ease-in-out infinite;
 }
 
 @keyframes plant-wave {
   0%, 100% { transform: rotate(0deg); }
-  20% { transform: rotate(-38deg); }
-  40% { transform: rotate(-8deg); }
-  60% { transform: rotate(-38deg); }
-  80% { transform: rotate(-8deg); }
+  20% { transform: rotate(-30deg); }
+  40% { transform: rotate(-5deg); }
+  60% { transform: rotate(-30deg); }
+  80% { transform: rotate(-5deg); }
 }
 .plant-arm-wave {
   transform-box: view-box;
-  transform-origin: 72px 97px;
+  transform-origin: 0 0;
 }
 [data-plant].melambai .plant-arm-wave {
   animation: plant-wave 1.1s ease-in-out;
@@ -96,8 +96,8 @@ body {
   95% { transform: scaleY(0.12); }
 }
 .plant-idle .plant-eyes {
-  transform-box: view-box;
-  transform-origin: 50px 99px;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
   animation: plant-blink 4.6s ease-in-out infinite;
 }
 .plant-idle-late .plant-eyes {

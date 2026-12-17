@@ -48,7 +48,7 @@ export function KebunView() {
             <h1 className="mt-1 text-title text-ink">Kebunmu masih kosong</h1>
           </section>
           <Card className="flex flex-col items-center gap-3 py-8 text-center">
-            <PlantAvatar code="R-T-H-G" stage={1} size="lg" title="Pot berisi biji" />
+            <PlantAvatar code="R-T-H-G" stage={1} size="lg" title="Biji siap ditanam" />
             <p className="max-w-[30ch] text-body text-ink/75">
               {leaves > 0
                 ? `Kamu sudah punya ${leaves} daun latihan. Ikuti kuis 1 menit untuk menanamnya.`

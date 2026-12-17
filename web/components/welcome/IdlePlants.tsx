@@ -140,7 +140,7 @@ export function IdlePlants() {
             <motion.div
               key={side}
               animate={side === "kiri" ? kiri : kanan}
-              className={side === "kiri" ? "relative z-10 -mr-[30px]" : "relative -ml-[30px]"}
+              className={side === "kiri" ? "relative z-10 -mr-[20px]" : "relative -ml-[20px]"}
             >
               <motion.div
                 animate={{ y: [0, -3, 0] }}

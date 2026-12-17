@@ -69,7 +69,7 @@ export function ResultCard({
           {/* rangka kaca */}
           <div aria-hidden className="absolute inset-x-0 top-[44%] h-px bg-white/45" />
           <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-white/45" />
-          <PlantAvatar code={c.code} stage={avatarStage} resting={resting} size="md" className="relative -mb-1 origin-bottom scale-[1.28]" />
+          <PlantAvatar code={c.code} stage={avatarStage} resting={resting} size="md" className="relative mb-1.5 origin-bottom scale-[1.2]" />
         </div>
         <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-semibold text-paper">
           {potensi ? `Potensi: ${STAGE_NAMES[4]}` : STAGE_NAMES[Math.max(1, userStage) as 1]}

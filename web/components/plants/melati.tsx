@@ -1,55 +1,101 @@
-import { Leaf, Petals, Stem, type PlantArt, type PlantColors } from "./parts";
+import { Leaf, Spark, round as f, type PlantArt, type PlantColors } from "./parts";
 
-/** Melati — semak berdaun oval mengilap; mekar: kuntum putih + bulan sabit kecil. */
-const pair = (x: number, y: number, rot: number, c: PlantColors, s = 1) => (
-  <g>
-    <Leaf x={x} y={y} len={8.5 * s} w={4.6 * s} rot={rot - 58} fill={c.gd} vein={c.gl} />
-    <Leaf x={x} y={y} len={8 * s} w={4.4 * s} rot={rot + 58} fill={c.g} vein={c.gl} />
+/** Melati — bunga bintang putih 5 kelopak dengan jubah daun zamrud mengilap. */
+function starBlossom(cx: number, cy: number, len: number, w: number, c: PlantColors, haloLeaves = true) {
+  const petal = `M0 0 C${f(w)} ${f(-len * 0.2)} ${f(w * 1.05)} ${f(-len * 0.72)} 0 ${f(-len)} C${f(-w * 1.05)} ${f(-len * 0.72)} ${f(-w)} ${f(-len * 0.2)} 0 0Z`;
+  return (
+    <g>
+      {haloLeaves &&
+        [36, 108, 180, 252, 324].map((rot, i) => (
+          <Leaf key={`hl${rot}`} x={cx} y={cy} len={len * 0.92} w={w * 0.62} rot={rot} fill={i % 2 ? c.gd : c.g} vein={c.gl} />
+        ))}
+      {[0, 72, 144, 216, 288].map((rot) => (
+        <g key={rot} transform={`translate(${f(cx)} ${f(cy)}) rotate(${rot})`}>
+          <path d={petal} fill={c.a} stroke={c.ln} strokeWidth={0.85} strokeLinejoin="round" />
+          <path d={`M0 ${f(-len * 0.22)} L0 ${f(-len * 0.7)}`} stroke={c.ad} strokeWidth={1.1} strokeLinecap="round" opacity={0.75} />
+        </g>
+      ))}
+      <circle cx={cx} cy={cy} r={f(len * 0.44)} fill={c.cr} />
+      <circle cx={cx} cy={cy} r={f(len * 0.34)} fill={c.a} opacity={0.72} />
+    </g>
+  );
+}
+
+const miniJasmine = (x: number, y: number, s: number, c: PlantColors) => (
+  <g transform={`translate(${f(x)} ${f(y)}) scale(${f(s)})`}>
+    {[0, 72, 144, 216, 288].map((rot) => (
+      <ellipse key={rot} cx={0} cy={-4} rx={2.2} ry={3.8} fill={c.a} stroke={c.ln} strokeWidth={0.45} transform={`rotate(${rot})`} />
+    ))}
+    <circle cx={0} cy={0} r={1.6} fill={c.y} />
   </g>
 );
 
-const STEMS = ["M50 80 Q48 66 43 55 Q39 47 33 42", "M50 80 Q52 63 56 50 Q59 41 65 35", "M50 80 Q50 62 50 42 Q50 32 49 25"];
-const FLOWERS: [number, number, number][] = [
-  [33, 41, 1],
-  [49, 24, 1.1],
-  [65, 34, 1],
-  [42, 55, 0.8],
-  [57, 50, 0.8],
-];
+const cape = (c: PlantColors, topY: number, scale = 1) => (
+  <g transform={`translate(50 98) scale(${scale}) translate(-50 -98)`}>
+    <Leaf x={40} y={topY + 10} len={25} w={8.8} rot={-148} fill={c.gd} vein={c.gl} />
+    <Leaf x={60} y={topY + 10} len={25} w={8.8} rot={148} fill={c.gd} vein={c.gl} />
+    <path d={`M42 ${topY} L58 ${topY} C64 ${topY + 11} 66 ${topY + 24} 63 98 Q50 104 37 98 C34 ${topY + 24} 36 ${topY + 11} 42 ${topY}Z`} fill={c.g} />
+    <Leaf x={45} y={topY + 4} len={24} w={8} rot={-160} fill={c.g} vein={c.gl} />
+    <Leaf x={55} y={topY + 4} len={24} w={8} rot={160} fill={c.g} vein={c.gl} />
+    <Leaf x={50} y={topY + 4} len={25} w={8.5} rot={180} fill={c.gd} vein={c.gl} opacity={0.4} />
+  </g>
+);
 
 export const melati: PlantArt = {
   tunas: (c) => (
     <g>
-      <Stem d="M50 80 Q50 70 50 59" color={c.gd} />
-      {pair(50, 72, 0, c, 0.85)}
-      {pair(50, 63, 0, c, 0.75)}
+      {cape(c, 74, 0.8)}
+      {starBlossom(50, 61, 19.5, 9.2, c, true)}
     </g>
   ),
   muda: (c) => (
     <g>
-      {STEMS.map((d) => (
-        <Stem key={d} d={d} color={c.gd} />
-      ))}
-      {pair(49, 70, -10, c)}
-      {pair(44.5, 58, -30, c)}
-      {pair(37, 45, -45, c, 0.85)}
-      {pair(53, 62, 20, c)}
-      {pair(58.5, 46, 35, c, 0.9)}
-      {pair(50, 50, 0, c, 0.9)}
-      {pair(50, 34, 0, c, 0.75)}
+      {cape(c, 67, 1)}
+      {starBlossom(50, 47, 27.5, 11.4, c, true)}
+      {/* dua kuncup putih kecil menempel manis di bahu jubah */}
+      <Leaf x={36} y={76} len={8.5} w={3.5} rot={-32} fill={c.a} stroke={c.ln} strokeWidth={0.65} />
+      <circle cx={36.5} cy={76} r={1.8} fill={c.gd} />
+      <Leaf x={64} y={76} len={8.5} w={3.5} rot={32} fill={c.a} stroke={c.ln} strokeWidth={0.65} />
+      <circle cx={63.5} cy={76} r={1.8} fill={c.gd} />
     </g>
   ),
   bunga: (c) => (
     <g>
-      {FLOWERS.map(([x, y, s]) => (
-        <g key={`${x}${y}`}>
-          <Petals cx={x} cy={y} n={5} len={4.4 * s} w={2.8 * s} inner={0.6} fill={c.w} rot0={18} />
-          <circle cx={x} cy={y} r={1.1 * s} fill={c.y} />
-        </g>
-      ))}
-      <ellipse cx={38} cy={50} rx={1.2} ry={2.2} fill={c.w} transform="rotate(-30 38 50)" />
-      <ellipse cx={61} cy={41} rx={1.2} ry={2.2} fill={c.w} transform="rotate(30 61 41)" />
-      <path d="M83 8 A7.5 7.5 0 1 0 89 20 A6 6 0 0 1 83 8Z" fill={c.y} opacity={0.85} />
+      {/* bulan sabit penjaga malam */}
+      <path d="M81 10 A8.5 8.5 0 1 0 88 23.5 A6.8 6.8 0 0 1 81 10Z" fill={c.y} opacity={0.92} />
+      <Spark x={19} y={20} r={2.6} fill={c.y} />
+      <Spark x={85} y={34} r={1.9} fill={c.y} opacity={0.8} />
+      <Spark x={28} y={12} r={1.6} fill={c.y} opacity={0.75} />
+      {miniJasmine(31, 88, 0.82, c)}
+      {miniJasmine(69, 87, 0.82, c)}
+      {miniJasmine(50, 93, 0.72, c)}
     </g>
   ),
+  rig: (stage, c) =>
+    stage === 3
+      ? {
+          shadowRx: 17,
+          limb: c.gd,
+          leftArm: { x: 40, y: 84, len: 13.5, angle: 26, curve: 4.5, style: "stem", w: 3.2 },
+          rightArm: { x: 60, y: 84, len: 13.5, angle: 12, curve: 4.5, style: "stem", w: 3.2 },
+          legs: { lx: 43.5, rx: 56.5, y: 99, w: 3.4, style: "stem" },
+          face: { x: 50, y: 61, s: 0.86, spread: 4.8, mood: "calm", blush: "#EAA3AE" },
+          dew: [
+            [40, 52],
+            [61, 56],
+          ],
+        }
+      : {
+          shadowRx: 19,
+          limb: c.gd,
+          leftArm: { x: 38, y: 78, len: 16.5, angle: 16, curve: 4, style: "stem", w: 3.4, front: true },
+          rightArm: { x: 62, y: 78, len: 16.5, angle: -4, curve: 4, style: "stem", w: 3.4, front: true },
+          legs: { lx: 43, rx: 57, y: 98, w: 3.6, style: "stem" },
+          face: { x: 50, y: 48, s: 0.98, spread: 5.0, mood: "calm", blush: "#EAA3AE" },
+          dew: [
+            [32, 36],
+            [67, 39],
+            [37, 92],
+          ],
+        },
 };
