@@ -20,7 +20,11 @@ export type FailStatus =
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: FailStatus };
 
 const STREAM_ERROR = "\u0000__JIWAI_ERROR__";
-const STATIC_PREVIEW = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "true";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "").trim().replace(/\/+$/, "");
+const STATIC_ONLY = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "true" && !API_BASE;
+
+/** Ubah jalur relatif `/api/...` menjadi URL backend penuh bila `NEXT_PUBLIC_API_BASE` diatur. */
+export const apiUrl = (url: string) => (API_BASE && url.startsWith("/") ? `${API_BASE}${url}` : url);
 
 async function toFail(res: Response): Promise<FailStatus> {
   try {
@@ -36,9 +40,9 @@ function headers(token?: string): HeadersInit {
 }
 
 export async function postApi<T>(url: string, body: unknown, token?: string): Promise<ApiResult<T>> {
-  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
+  if (STATIC_ONLY) return { ok: false, status: "unavailable" };
   try {
-    const res = await fetch(url, { method: "POST", headers: headers(token), body: JSON.stringify(body) });
+    const res = await fetch(apiUrl(url), { method: "POST", headers: headers(token), body: JSON.stringify(body) });
     if (!res.ok) return { ok: false, status: await toFail(res) };
     return { ok: true, data: (await res.json()) as T };
   } catch {
@@ -47,9 +51,9 @@ export async function postApi<T>(url: string, body: unknown, token?: string): Pr
 }
 
 export async function getApi<T>(url: string, token?: string): Promise<ApiResult<T>> {
-  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
+  if (STATIC_ONLY) return { ok: false, status: "unavailable" };
   try {
-    const res = await fetch(url, { headers: headers(token), cache: "no-store" });
+    const res = await fetch(apiUrl(url), { headers: headers(token), cache: "no-store" });
     if (!res.ok) return { ok: false, status: await toFail(res) };
     return { ok: true, data: (await res.json()) as T };
   } catch {
@@ -63,9 +67,9 @@ export async function getApi<T>(url: string, token?: string): Promise<ApiResult<
  * `data` = teks mentah lengkap.
  */
 export async function streamApi(url: string, body: unknown, onText: (full: string) => void): Promise<ApiResult<string>> {
-  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
+  if (STATIC_ONLY) return { ok: false, status: "unavailable" };
   try {
-    const res = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(body) });
+    const res = await fetch(apiUrl(url), { method: "POST", headers: headers(), body: JSON.stringify(body) });
     if (!res.ok || !res.body) return { ok: false, status: res.ok ? "error" : await toFail(res) };
     const reader = res.body.getReader();
     const dec = new TextDecoder();

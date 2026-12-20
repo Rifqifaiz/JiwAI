@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, SoftNotice } from "@/components/ui";
-import { getApi, postApi, type FailStatus } from "@/lib/api";
+import { apiUrl, getApi, postApi, type FailStatus } from "@/lib/api";
 import { fadeUp } from "@/lib/motion";
 import { pullGarden, syncGarden } from "@/lib/garden";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
@@ -95,7 +95,7 @@ export function HelperDesk() {
     const leave = async () => {
       if (!dutyRef.current) return;
       const token = await accessToken();
-      void fetch("/api/copilot/duty", { method: "DELETE", headers: token ? { authorization: `Bearer ${token}` } : {}, keepalive: true });
+      void fetch(apiUrl("/api/copilot/duty"), { method: "DELETE", headers: token ? { authorization: `Bearer ${token}` } : {}, keepalive: true });
     };
     window.addEventListener("pagehide", leave);
     return () => window.removeEventListener("pagehide", leave);
@@ -104,7 +104,7 @@ export function HelperDesk() {
   async function stopDuty() {
     setOnDuty(false);
     const token = await accessToken();
-    await fetch("/api/copilot/duty", { method: "DELETE", headers: token ? { authorization: `Bearer ${token}` } : {} });
+    await fetch(apiUrl("/api/copilot/duty"), { method: "DELETE", headers: token ? { authorization: `Bearer ${token}` } : {} });
   }
 
   async function signOut() {

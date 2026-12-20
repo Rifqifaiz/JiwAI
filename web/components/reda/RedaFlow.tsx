@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { useCrisis } from "@/components/layout/CrisisProvider";
 import { Button, ChatInput, ChatList, SoftNotice, Stepper } from "@/components/ui";
 import { Logo } from "@/components/ui/Logo";
-import { postApi, streamApi, type FailStatus } from "@/lib/api";
+import { apiUrl, postApi, streamApi, type FailStatus } from "@/lib/api";
 import { detectCrisis } from "@/lib/crisisRadar";
 import { cn } from "@/lib/cn";
 import { fadeUp } from "@/lib/motion";
@@ -127,7 +127,7 @@ export function RedaFlow() {
   function finish() {
     // metrik anonim opsional: hanya angka + klaster
     if (cluster && before && after) {
-      void fetch("/api/metrics", {
+      void fetch(apiUrl("/api/metrics"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ cluster, before, after }),

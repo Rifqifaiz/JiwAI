@@ -12,7 +12,7 @@ else
   cp -Rc "$SRC/node_modules" "$TMP/node_modules" 2>/dev/null || cp -R "$SRC/node_modules" "$TMP/node_modules"
 fi
 cd "$TMP"
-rm -rf app/api app/kartu app/verifikasi "app/hasil/[kode]/opengraph-image.tsx" components/pwa/ServiceWorker.tsx
+rm -rf app/api app/kartu app/verifikasi "app/hasil/[kode]/opengraph-image.tsx" components/pwa/ServiceWorker.tsx proxy.ts
 printf 'export function ServiceWorker() { return null; }\n' > components/pwa/ServiceWorker.tsx
 sed -i.bak "s#\"/icons/#\"$BASE/icons/#g" app/manifest.ts app/layout.tsx && rm -f app/*.bak
 # manifest sebagai file statis (rute manifest.ts tidak bisa diekspor bersama cacheComponents)
@@ -23,7 +23,7 @@ JSON
 rm app/manifest.ts
 sed -i.bak "s#  applicationName: \"JiwAI\",#  applicationName: \"JiwAI\",\n  manifest: \"$BASE/manifest.webmanifest\",#" app/layout.tsx && rm -f app/*.bak
 sed -i.bak "s#  cacheComponents: true,#  output: \"export\",\n  basePath: \"$BASE\",\n  trailingSlash: true,\n  images: { unoptimized: true },#; /partialPrefetching/d; /async headers()/,/^  },$/d" next.config.ts && rm -f next.config.ts.bak
-NEXT_PUBLIC_STATIC_PREVIEW=true npx next build
+NEXT_PUBLIC_STATIC_PREVIEW=true NEXT_PUBLIC_API_BASE="${NEXT_PUBLIC_API_BASE:-https://jiwai-gamma.vercel.app}" npx next build
 if [ "$TMP" != "$SRC" ]; then rm -rf "$SRC/out" && cp -R out "$SRC/out"; fi
 touch "$SRC/out/.nojekyll"
 echo "Selesai: $SRC/out"
