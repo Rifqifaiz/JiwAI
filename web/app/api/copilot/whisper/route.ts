@@ -1,6 +1,7 @@
 /**
- * Bisikan Pelatih: hanya untuk penolong yang sah dalam sesi aktif.
+ * Bisikan Pelatih: hanya untuk penolong yang sah dalam sesi aktif (mode Supabase).
  * AI TIDAK PERNAH mengirim pesan ke pencari cerita; hasil hanya tampil di layar penolong.
+ * Mendukung draf kosong (ketika penolong bingung harus menjawab apa).
  */
 import { z } from "zod";
 import { WHISPER_SYSTEM } from "@/lib/prompts/whisper";
@@ -13,14 +14,15 @@ import { userFromRequest } from "@/lib/server/supabase";
 
 const Body = z.object({
   key: z.string(),
-  draft: z.string().trim().min(2).max(800),
-  recent: z.array(z.object({ from: z.enum(["seeker", "helper"]), text: z.string().max(1000) })).max(6),
+  draft: z.string().trim().max(800).optional(),
+  recent: z.array(z.object({ from: z.enum(["seeker", "helper"]), text: z.string().max(1000) })).max(8),
 });
 
 const Out = z.object({
   peringatan: z.enum(["toxic_positivity", "menghakimi", "terlalu_cepat_solusi", "batas_diri"]).optional(),
-  saran: z.string().min(2).max(200),
-  contohKalimat: z.string().max(240).optional(),
+  saran: z.string().min(4).max(260),
+  pilihan: z.array(z.string().min(4).max(260)).min(1).max(3).optional(),
+  contohKalimat: z.string().max(260).optional(),
 });
 
 export const maxDuration = 30;
@@ -39,20 +41,36 @@ export async function POST(req: Request) {
   const seekerTexts = body.recent.filter((m) => m.from === "seeker").map((m) => m.text);
   const g1 = await guardText(seekerTexts);
   if (g1 === "crisis") return crisis();
-  const g2 = await guardText([body.draft], { mode: "self" });
-  if (g2 === "crisis") return crisis();
-  if (g1 === "unverified" || g2 === "unverified") return unverified();
+  if (body.draft) {
+    const g2 = await guardText([body.draft], { mode: "self" });
+    if (g2 === "crisis") return crisis();
+    if (g2 === "unverified") return unverified();
+  }
+  if (g1 === "unverified") return unverified();
 
   const convo = body.recent.map((m) => `${m.from === "seeker" ? "TEMAN" : "PENOLONG"}: ${m.text}`).join("\n");
+  const draftLine = body.draft
+    ? `DRAF penolong:\n${body.draft}`
+    : "DRAF penolong: (kosong — penolong sedang bingung harus menjawab apa, bantu beri 2 ide balasan yang hangat dan aman).";
+
   try {
     const out = await aiJSON(Out, {
       system: WHISPER_SYSTEM,
-      messages: [{ role: "user", content: `Pesan terakhir:\n${convo || "(belum ada)"}\n\nDRAF penolong:\n${body.draft}` }],
+      messages: [{ role: "user", content: `Pesan terakhir:\n${convo || "(belum ada)"}\n\n${draftLine}` }],
       effort: "low",
-      maxTokens: 2000,
-      timeoutMs: 10_000,
+      maxTokens: 2500,
+      timeoutMs: 12_000,
     });
-    return ok(out);
+    const pilihan = (out.pilihan ?? (out.contohKalimat ? [out.contohKalimat] : []))
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 2);
+    return ok({
+      peringatan: out.peringatan,
+      saran: out.saran.trim(),
+      pilihan,
+      contohKalimat: out.contohKalimat?.trim() || pilihan[0],
+    });
   } catch (err) {
     if (err instanceof AiError && err.kind === "unconfigured") return unavailable();
     return aiError();

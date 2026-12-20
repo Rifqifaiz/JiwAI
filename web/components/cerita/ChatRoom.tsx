@@ -1,7 +1,6 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useCrisis } from "@/components/layout/CrisisProvider";
 import { Button, ChatInput, ChatList, ProgressBar } from "@/components/ui";
@@ -11,20 +10,8 @@ import { detectCrisis } from "@/lib/crisisRadar";
 import { REMINDER_MINUTE, SESSION_MINUTES } from "@/lib/piket";
 import { accessToken } from "@/lib/supabaseClient";
 import type { ChatMessage } from "@/lib/types";
-import { fadeUp } from "@/lib/motion";
 import { cn } from "@/lib/cn";
-
-interface Whisper {
-  peringatan?: string;
-  saran: string;
-  contohKalimat?: string;
-}
-const WARN: Record<string, string> = {
-  toxic_positivity: "Hati-hati toxic positivity",
-  menghakimi: "Terdengar menghakimi",
-  terlalu_cepat_solusi: "Terlalu cepat ke solusi",
-  batas_diri: "Jaga batas dirimu",
-};
+import { PlantCoach, type CoachSuggestion } from "./PlantCoach";
 
 export type EndReason = "self" | "other" | "crisis" | "timeout";
 
@@ -32,10 +19,10 @@ let seq = 0;
 const mid = () => `c${Date.now()}${++seq}`;
 
 /**
- * Ruang chat Co-Pilot (dipakai pencari cerita & penolong).
+ * Ruang chat Co-Pilot (dipakai pencari cerita & penolong di mode Supabase realtime).
  * - Isi chat hanya di memori kedua perangkat.
  * - Radar Krisis memeriksa pesan keluar & masuk; bila terpicu, kedua pihak menerima Kartu Krisis dan sesi berakhir.
- * - Penolong mendapat Bisikan Pelatih (debounce 800 ms) yang tidak pernah dikirim ke pencari cerita.
+ * - Penolong dibantu Tanaman Kecil AI (PlantCoach) yang hanya memberi saran, tidak pernah mengirim pesan otomatis.
  */
 export function ChatRoom({
   role,
@@ -61,7 +48,7 @@ export function ChatRoom({
     },
   ]);
   const [draft, setDraft] = useState("");
-  const [whisper, setWhisper] = useState<Whisper | null>(null);
+  const [whisper, setWhisper] = useState<CoachSuggestion | null>(null);
   const [needsReferral, setNeedsReferral] = useState(false);
   const [radarAlert, setRadarAlert] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -83,7 +70,7 @@ export function ChatRoom({
       // Radar juga memeriksa pesan masuk
       const flagged = detectCrisis(m.text, m.from === "helper" ? { mode: "self" } : {}).flagged;
       if (flagged) return void finish("crisis", true);
-      wire.current = [...wire.current, m].slice(-6);
+      wire.current = [...wire.current, m].slice(-8);
       setMessages((prev) => [...prev, { id: m.id, from: "them", text: m.text }]);
     },
     onCrisis: () => void finish("crisis", false),
@@ -108,17 +95,28 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchedAt]);
 
-  // Bisikan Pelatih (penolong saja), debounce ±800 ms
+  // Pemeriksaan draf otomatis ringan (penolong saja), debounce ±1000 ms
   useEffect(() => {
-    if (role !== "helper" || draft.trim().length < 4) return;
+    if (role !== "helper" || draft.trim().length < 6) return;
     const t = window.setTimeout(async () => {
-      const res = await postApi<Whisper>("/api/copilot/whisper", { key: sessionKey, draft, recent: wire.current }, await accessToken());
+      const res = await postApi<CoachSuggestion>(
+        "/api/copilot/whisper",
+        { key: sessionKey, draft, recent: wire.current },
+        await accessToken()
+      );
       if (res.ok) setWhisper(res.data);
       else if (res.status === "crisis" || res.status === "unverified") setRadarAlert(true);
-    }, 800);
+    }, 1000);
     return () => window.clearTimeout(t);
-     
   }, [draft, role, sessionKey]);
+
+  const requestWhisper = useCallback(async () => {
+    return postApi<CoachSuggestion>(
+      "/api/copilot/whisper",
+      { key: sessionKey, draft: draft.trim() || undefined, recent: wire.current },
+      await accessToken()
+    );
+  }, [sessionKey, draft]);
 
   async function onSend() {
     const text = draft.trim();
@@ -130,13 +128,16 @@ export function ChatRoom({
     const m: WireMsg = { id: mid(), from: role, text };
     const okSent = await send("msg", m);
     if (!okSent) return;
-    wire.current = [...wire.current, m].slice(-6);
+    wire.current = [...wire.current, m].slice(-8);
     setMessages((prev) => [...prev, { id: m.id, from: "me", text }]);
     setDraft("");
     setWhisper(null);
   }
 
   const menit = Math.min(SESSION_MINUTES, Math.floor(elapsed));
+  const coachRecent = messages
+    .filter((m): m is ChatMessage & { from: "me" | "them" } => m.from === "me" || m.from === "them")
+    .map((m) => ({ from: (m.from === "me" ? "helper" : "seeker") as "seeker" | "helper", text: m.text }));
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -156,7 +157,7 @@ export function ChatRoom({
             </span>
           </div>
           <p className="mt-2 inline-flex items-center gap-1 text-label text-ink/70">
-            <Sparkles size={12} strokeWidth={1.5} aria-hidden /> Penolong dibantu asisten AI
+            <Sparkles size={12} strokeWidth={1.5} aria-hidden /> Penolong dibantu tanaman kecil AI (hanya saran)
           </p>
         </div>
       </div>
@@ -184,7 +185,7 @@ export function ChatRoom({
         </div>
       </div>
 
-      <div className="sticky bottom-0 flex flex-col gap-3 bg-gradient-to-t from-sage/60 to-transparent px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-4">
+      <div className="sticky bottom-0 flex flex-col gap-2.5 bg-gradient-to-t from-sage/60 to-transparent px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3">
         {role === "helper" && radarAlert && (
           <div role="alert" className="rounded-card bg-white/85 p-4 shadow-soft">
             <p className="text-[14px] font-semibold text-crisis">Radar Krisis menangkap tanda bahaya</p>
@@ -201,34 +202,18 @@ export function ChatRoom({
             </div>
           </div>
         )}
-        <AnimatePresence>
-          {role === "helper" && whisper && !radarAlert && (
-            <motion.aside
-              variants={fadeUp}
-              initial="hidden"
-              animate="show"
-              exit="exit"
-              aria-label="Bisikan Pelatih"
-              aria-live="polite"
-              className="rounded-card bg-sage/55 p-4 shadow-soft backdrop-blur-md"
-            >
-              <p className="flex items-center gap-1.5 text-label font-semibold text-ink">
-                <Sparkles size={14} strokeWidth={1.5} aria-hidden /> Bisikan Pelatih
-                {whisper.peringatan && <span className="font-normal text-ink/80">· {WARN[whisper.peringatan]}</span>}
-              </p>
-              <p className="mt-1.5 text-[14px] leading-snug text-ink">{whisper.saran}</p>
-              {whisper.contohKalimat && (
-                <button
-                  type="button"
-                  onClick={() => setDraft(whisper.contohKalimat!)}
-                  className="mt-2 text-left text-[13px] italic leading-snug text-ink/80 underline-offset-2 hover:underline"
-                >
-                  “{whisper.contohKalimat}”
-                </button>
-              )}
-            </motion.aside>
-          )}
-        </AnimatePresence>
+        {role === "helper" && !radarAlert && coachRecent.length > 0 && (
+          <PlantCoach
+            topic={topic}
+            recent={coachRecent}
+            draft={draft}
+            onPick={setDraft}
+            onCrisis={() => setRadarAlert(true)}
+            disabled={!ready}
+            externalSuggestion={whisper}
+            requestSuggestion={requestWhisper}
+          />
+        )}
         <ChatInput
           value={draft}
           onChange={setDraft}

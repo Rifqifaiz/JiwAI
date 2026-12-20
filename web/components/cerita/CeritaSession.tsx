@@ -5,20 +5,27 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, SoftNotice } from "@/components/ui";
-import { SEEKER_KEY_STORAGE } from "@/data/cerita";
+import { CERITA_TOPICS, DEMO_KEY_PREFIX, SEEKER_KEY_STORAGE, type CeritaTopic } from "@/data/cerita";
 import { getApi, postApi, type FailStatus } from "@/lib/api";
 import { fadeUp } from "@/lib/motion";
 import { QUEUE_REDA_OFFER_MS } from "@/lib/piket";
 import { ChatRoom, type EndReason } from "./ChatRoom";
+import { PrototypeChatRoom } from "./PrototypeChatRoom";
 
 type Queue =
   | { status: "waiting"; position: number; createdAt: string }
   | { status: "active"; channel: string; matchedAt: string; topic: string }
   | { status: "ended"; channel: null; matchedAt: string | null; topic: string };
 
-type View = { kind: "loading" } | { kind: "none" } | { kind: "fail"; status: FailStatus } | { kind: "queue"; q: Queue } | { kind: "ended"; reason: EndReason };
+type View =
+  | { kind: "loading" }
+  | { kind: "none" }
+  | { kind: "demo"; topic: CeritaTopic }
+  | { kind: "fail"; status: FailStatus }
+  | { kind: "queue"; q: Queue }
+  | { kind: "ended"; reason: EndReason };
 
-/** Sisi pencari cerita: antrean → chat realtime → selesai. */
+/** Sisi pencari cerita: antrean → chat realtime (atau simulasi prototipe) → selesai. */
 export function CeritaSession() {
   const router = useRouter();
   const [key, setKey] = useState<string | null>(null);
@@ -27,15 +34,24 @@ export function CeritaSession() {
 
   useEffect(() => {
     const k = sessionStorage.getItem(SEEKER_KEY_STORAGE);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!k) setView({ kind: "none" });
-    else setKey(k);
+    if (!k) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setView({ kind: "none" });
+      return;
+    }
+    if (k.startsWith(DEMO_KEY_PREFIX)) {
+      const rawTopic = k.slice(DEMO_KEY_PREFIX.length) as CeritaTopic;
+      const validTopic = CERITA_TOPICS.includes(rawTopic) ? rawTopic : CERITA_TOPICS[0];
+      setView({ kind: "demo", topic: validTopic });
+      return;
+    }
+    setKey(k);
   }, []);
 
   const waiting = view.kind === "queue" && view.q.status === "waiting";
   const polling = view.kind === "loading" || waiting;
 
-  // polling antrean selama menunggu
+  // polling antrean selama menunggu (mode Supabase)
   useEffect(() => {
     if (!key || !polling) return;
     let alive = true;
@@ -66,6 +82,18 @@ export function CeritaSession() {
     sessionStorage.removeItem(SEEKER_KEY_STORAGE);
     router.push("/cerita");
   }
+
+  if (view.kind === "demo")
+    return (
+      <PrototypeChatRoom
+        role="seeker"
+        topic={view.topic}
+        onEnded={(reason) => {
+          sessionStorage.removeItem(SEEKER_KEY_STORAGE);
+          setView({ kind: "ended", reason });
+        }}
+      />
+    );
 
   if (view.kind === "queue" && view.q.status === "active" && key)
     return (

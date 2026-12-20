@@ -1,15 +1,19 @@
 "use client";
 import { motion } from "framer-motion";
-import { Droplets, HeartHandshake, LogOut, Moon, Sprout } from "lucide-react";
+import { Droplets, HeartHandshake, LogOut, Moon, Sparkles, Sprout } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MagicLogin } from "@/components/auth/MagicLogin";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Button, Card, SoftNotice } from "@/components/ui";
+import { PlantAvatar } from "@/components/plants/PlantAvatar";
+import { Button, Card, Chip, SoftNotice } from "@/components/ui";
+import { CERITA_TOPICS, type CeritaTopic } from "@/data/cerita";
 import { apiUrl, getApi, postApi, type FailStatus } from "@/lib/api";
 import { fadeUp } from "@/lib/motion";
-import { pullGarden, syncGarden } from "@/lib/garden";
+import { pullGarden, syncGarden, useGarden } from "@/lib/garden";
+import { piketLabel } from "@/lib/piket";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
 import { ChatRoom, type EndReason } from "./ChatRoom";
+import { PrototypeChatRoom } from "./PrototypeChatRoom";
 
 interface Me {
   certified: boolean;
@@ -29,26 +33,30 @@ interface DutySession {
 
 type View =
   | { kind: "loading" }
-  | { kind: "off" }
+  | { kind: "prototype" }
   | { kind: "login" }
   | { kind: "fail"; status: FailStatus }
   | { kind: "me"; me: Me };
 
 /**
- * Meja Penjaga Sebaya: masuk (magic link), gerbang tahap Tanaman Muda (dijeda saat tanaman istirahat),
- * piket, sesi chat + Bisikan Pelatih. Selesai sesi → kebun diperbarui (syarat tahap Mekar).
+ * Meja Penjaga Sebaya:
+ * - Mode Supabase aktif: login (magic link), gerbang tahap Tanaman Muda, piket realtime + Tanaman Kecil AI.
+ * - Mode Prototipe (tanpa Supabase): terbuka 24 jam langsung dicoba menjawab curhatan dengan bantuan Tanaman Kecil AI.
  */
 export function HelperDesk() {
+  const { garden } = useGarden();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [onDuty, setOnDuty] = useState(false);
   const [session, setSession] = useState<DutySession | null>(null);
+  const [demoTopic, setDemoTopic] = useState<CeritaTopic>(CERITA_TOPICS[0]);
+  const [demoActive, setDemoActive] = useState<CeritaTopic | null>(null);
   const [lastEnd, setLastEnd] = useState<EndReason | null>(null);
   const [dutyFail, setDutyFail] = useState<FailStatus | null>(null);
   const dutyRef = useRef(false);
 
   const loadMe = useCallback(async () => {
     const sb = supabaseBrowser();
-    if (!sb) return setView({ kind: "off" });
+    if (!sb) return setView({ kind: "prototype" });
     const token = await accessToken();
     if (!token) return setView({ kind: "login" });
     await syncGarden(); // unggah progres kebun di perangkat sebelum gerbang diperiksa
@@ -65,7 +73,7 @@ export function HelperDesk() {
     return () => sub?.data.subscription.unsubscribe();
   }, [loadMe]);
 
-  // piket: perbarui kehadiran & ambil antrean tiap ±5 detik
+  // piket: perbarui kehadiran & ambil antrean tiap ±5 detik (mode Supabase)
   useEffect(() => {
     dutyRef.current = onDuty;
     if (!onDuty || session) return;
@@ -113,6 +121,18 @@ export function HelperDesk() {
     setView({ kind: "login" });
   }
 
+  if (demoActive)
+    return (
+      <PrototypeChatRoom
+        role="helper"
+        topic={demoActive}
+        onEnded={(reason) => {
+          setDemoActive(null);
+          setLastEnd(reason);
+        }}
+      />
+    );
+
   if (session)
     return (
       <ChatRoom
@@ -130,20 +150,72 @@ export function HelperDesk() {
       />
     );
 
+  const plantCode = garden?.plantCode ?? "R-T-H-G";
+
   return (
     <>
       <PageHeader back="/cerita" />
       <div className="flex flex-1 flex-col px-5 pb-8">
         <section className="pt-6 pb-6">
-          <p className="text-label text-ink/70">Khusus Penjaga Sebaya</p>
+          <p className="text-label text-ink/70">Mode Penjaga Sebaya</p>
           <h1 className="mt-1 text-title text-ink">Meja Penolong</h1>
-          <p className="mt-2 text-body text-ink/75">Terbuka untuk penolong yang tanamannya sudah sampai tahap Tanaman Muda.</p>
+          <p className="mt-2 text-body text-ink/75">
+            {view.kind === "prototype"
+              ? "Coba langsung menjawab curhatan teman. Kalau bingung membalas, ketuk tanaman kecil AI untuk minta saran."
+              : "Terbuka untuk penolong yang tanamannya sudah sampai tahap Tanaman Muda."}
+          </p>
         </section>
 
-        <motion.div variants={fadeUp} initial="hidden" animate="show" className="flex flex-col gap-4">
+        <motion.div variants={fadeUp} initial="hidden" animate="show" className="flex flex-col gap-5">
           {view.kind === "loading" && <Card className="h-32 animate-pulse" aria-label="Memuat" />}
-          {view.kind === "off" && <SoftNotice status="unavailable" />}
           {view.kind === "fail" && <SoftNotice status={view.status} onRetry={loadMe} />}
+
+          {view.kind === "prototype" && (
+            <>
+              <Card className="flex items-center gap-3.5">
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-full bg-sage/35">
+                  <PlantAvatar code={plantCode} stage={4} px={38} className="plant-idle -translate-y-0.5" title="Tanaman kecil AI" />
+                  <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-sage ring-2 ring-paper" />
+                </span>
+                <div>
+                  <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                    <span>Siap dicoba · {piketLabel()}</span>
+                  </p>
+                  <p className="mt-0.5 flex items-start gap-1 text-label text-ink/70">
+                    <Sparkles size={12} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />
+                    <span>Tanaman kecil AI hanya memberi saran di layarmu</span>
+                  </p>
+                </div>
+              </Card>
+
+              <div>
+                <p className="mb-3 text-[15px] font-semibold text-ink">Pilih topik curhatan untuk dicoba</p>
+                <div className="flex flex-wrap gap-2">
+                  {CERITA_TOPICS.map((t) => (
+                    <Chip key={t} as="button" active={demoTopic === t} onClick={() => setDemoTopic(t)}>
+                      {t}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              {lastEnd && (
+                <p role="status" className="text-center text-label text-ink/70">
+                  {lastEnd === "crisis"
+                    ? "Sesi terakhir dijeda oleh Radar Krisis. Ambil jeda dulu, ya."
+                    : "Sesi terakhir selesai. Isi obrolan sudah dihapus."}
+                </p>
+              )}
+
+              <Button size="lg" block onClick={() => setDemoActive(demoTopic)}>
+                Mulai jawab curhatan
+              </Button>
+              <p className="-mt-2 text-center text-label text-ink/70">
+                Tanaman kecil AI tidak pernah mengirim balasan sendiri — kamu tetap yang memilih dan mengedit jawabannya.
+              </p>
+            </>
+          )}
+
           {view.kind === "login" && (
             <Card className="flex flex-col gap-3">
               <MagicLogin redirectPath="/cerita/penolong" note="Masuk dengan email. Kebun di perangkat ini akan digabung ke akunmu." />
@@ -195,7 +267,7 @@ export function HelperDesk() {
                 <div>
                   <p className="text-[15px] font-semibold text-ink">{onDuty ? "Kamu sedang piket" : "Siap piket?"}</p>
                   <p className="text-label text-ink/70" aria-live="polite">
-                    {onDuty ? "Menunggu pencari cerita berikutnya…" : `Jam piket ${view.me.label}`}
+                    {onDuty ? "Menunggu pencari cerita berikutnya…" : view.me.label}
                   </p>
                 </div>
               </Card>
@@ -217,7 +289,7 @@ export function HelperDesk() {
                 </Button>
               )}
               <p className="text-center text-label text-ink/70">
-                Bisikan Pelatih (AI) hanya terlihat olehmu dan tidak pernah mengirim pesan ke pencari cerita.
+                Tanaman kecil AI hanya terlihat di layarmu dan tidak pernah mengirim pesan ke pencari cerita.
               </p>
             </>
           )}

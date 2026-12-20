@@ -19,4 +19,10 @@ describe("jam piket", () => {
     expect(isPiketOpen(wib(12, 0), malam)).toBe(false);
   });
   it("label", () => expect(piketLabel(cfg)).toBe("19.00–22.00 WIB"));
+  it("mode prototipe buka 24 jam", () => {
+    const proto = { ...cfg, selaluBuka: true };
+    expect(isPiketOpen(wib(3, 15), proto)).toBe(true);
+    expect(isPiketOpen(wib(14, 0), proto)).toBe(true);
+    expect(piketLabel(proto)).toBe("Buka 24 jam · Prototipe");
+  });
 });

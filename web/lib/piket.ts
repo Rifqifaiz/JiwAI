@@ -1,7 +1,6 @@
 /**
- * Jam piket Co-Pilot Empati (default 19.00–22.00 WIB, zona Asia/Jakarta).
- * Atur lewat env: NEXT_PUBLIC_PIKET_BUKA, NEXT_PUBLIC_PIKET_TUTUP, NEXT_PUBLIC_PIKET_ZONA.
- * NEXT_PUBLIC_PIKET_SELALU_BUKA=true hanya untuk uji coba.
+ * Jam piket Co-Pilot Empati (default buka 24 jam untuk mode prototipe).
+ * Set NEXT_PUBLIC_PIKET_SELALU_BUKA=false untuk mengaktifkan jadwal terbatas (default 19.00–22.00 WIB).
  */
 export interface PiketConfig {
   buka: string;
@@ -15,7 +14,7 @@ export function piketConfig(): PiketConfig {
     buka: process.env.NEXT_PUBLIC_PIKET_BUKA || "19:00",
     tutup: process.env.NEXT_PUBLIC_PIKET_TUTUP || "22:00",
     zona: process.env.NEXT_PUBLIC_PIKET_ZONA || "Asia/Jakarta",
-    selaluBuka: process.env.NEXT_PUBLIC_PIKET_SELALU_BUKA === "true",
+    selaluBuka: process.env.NEXT_PUBLIC_PIKET_SELALU_BUKA !== "false",
   };
 }
 
@@ -32,16 +31,17 @@ export function minutesIn(zone: string, now: Date): number {
   return h * 60 + m;
 }
 
-export function isPiketOpen(now: Date = new Date(), cfg: PiketConfig = piketConfig()): boolean {
+export function isPiketOpen(now?: Date, cfg: PiketConfig = piketConfig()): boolean {
   if (cfg.selaluBuka) return true;
-  const t = minutesIn(cfg.zona, now);
+  const t = minutesIn(cfg.zona, now ?? new Date());
   const a = toMin(cfg.buka);
   const b = toMin(cfg.tutup);
   return a <= b ? t >= a && t < b : t >= a || t < b; // mendukung jam lewat tengah malam
 }
 
-/** Label jam untuk UI, mis. "19.00–22.00 WIB". */
+/** Label jam untuk UI, mis. "Buka 24 jam · Prototipe" atau "19.00–22.00 WIB". */
 export function piketLabel(cfg: PiketConfig = piketConfig()) {
+  if (cfg.selaluBuka) return "Buka 24 jam · Prototipe";
   const zona = cfg.zona === "Asia/Jakarta" ? "WIB" : cfg.zona === "Asia/Makassar" ? "WITA" : cfg.zona === "Asia/Jayapura" ? "WIT" : cfg.zona;
   return `${cfg.buka.replace(":", ".")}–${cfg.tutup.replace(":", ".")} ${zona}`;
 }
