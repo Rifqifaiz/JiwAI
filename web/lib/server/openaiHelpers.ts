@@ -6,7 +6,7 @@ import { z } from "zod";
  * penyusunan payload untuk model standar maupun model reasoning, dan parser stream SSE.
  */
 
-export type AiProvider = "openai" | "anthropic";
+export type AiProvider = "gemini" | "openai" | "anthropic";
 export type Effort = "low" | "medium" | "high";
 
 export interface AiMessage {
@@ -17,14 +17,17 @@ export interface AiMessage {
 export const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 export const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 
-/** Tentukan provider aktif dari env. OpenAI diprioritaskan bila kedua kunci terisi. */
+/** Tentukan provider aktif dari env. Urutan otomatis: Gemini → OpenAI → Anthropic. */
 export function resolveAiProvider(env: Record<string, string | undefined> = process.env): AiProvider | null {
   const explicit = env.AI_PROVIDER?.trim().toLowerCase();
+  const hasGemini = Boolean(env.GEMINI_API_KEY?.trim() || env.GOOGLE_GENERATIVE_AI_API_KEY?.trim());
   const hasOpenAI = Boolean(env.OPENAI_API_KEY?.trim());
   const hasAnthropic = Boolean(env.ANTHROPIC_API_KEY?.trim() && env.CLAUDE_MODEL?.trim());
 
+  if (explicit === "gemini") return hasGemini ? "gemini" : null;
   if (explicit === "openai") return hasOpenAI ? "openai" : null;
   if (explicit === "anthropic") return hasAnthropic ? "anthropic" : null;
+  if (hasGemini) return "gemini";
   if (hasOpenAI) return "openai";
   if (hasAnthropic) return "anthropic";
   return null;
