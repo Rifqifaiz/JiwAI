@@ -58,12 +58,6 @@ export default function Beranda() {
         </section>
 
         <section className="mt-10" aria-labelledby="karakter">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="karakter" className="text-subtitle text-ink">
-              Kamu yang mana?
-            </h2>
-            <span className="text-label text-ink/70">16 tanaman</span>
-          </div>
           <PlantStrip />
         </section>
 
