@@ -13,6 +13,7 @@ import { fadeUp } from "@/lib/motion";
 import { MAX_REDA_TURNS, REDA_CLUSTERS, REDA_OPENERS, type RedaCluster } from "@/data/reda";
 import { downloadBlob, renderPng } from "@/lib/share";
 import type { ChatMessage } from "@/lib/types";
+import { BreathingSanctuary, RedaAmbientBackdrop } from "./BreathingSanctuary";
 import { TensionSlider } from "./TensionSlider";
 
 const CLUSTERS: { id: RedaCluster; Icon: typeof BookOpen }[] = [
@@ -146,8 +147,8 @@ export function RedaFlow() {
 
   return (
     <div className="relative flex flex-1 flex-col">
-      {/* gradasi paling lembut khusus Reda */}
-      <div aria-hidden className="fixed inset-y-0 left-1/2 -z-10 w-full max-w-phone -translate-x-1/2 bg-reda-gradient" />
+      {/* latar suasana botani paling lembut khusus Reda */}
+      <RedaAmbientBackdrop />
       <PageHeader onBack={step > 0 && !busy ? () => setStep((s) => (s === 3 ? 2 : s - 1)) : undefined} />
 
       <div className="flex flex-1 flex-col px-6 pb-8">
@@ -160,16 +161,13 @@ export function RedaFlow() {
           <motion.section key={step} variants={fadeUp} initial="hidden" animate="show" exit="exit" className="flex flex-1 flex-col">
             {step === 0 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <div className="relative grid size-56 place-items-center" aria-hidden>
-                  <div className="animate-breathe absolute inset-0 rounded-full bg-sage/35" />
-                  <div className="animate-breathe absolute inset-8 rounded-full bg-white/60 [animation-delay:-1s]" />
-                </div>
-                <h1 className="mt-10 text-title text-ink">Ruang Reda 7 Menit</h1>
-                <p className="mt-2 text-body text-ink/75">Ikuti lingkarannya. Tarik, tahan, lepaskan.</p>
-                <div className="mt-8 w-full">
+                <BreathingSanctuary />
+                <h1 className="mt-6 text-title text-ink">Ruang Reda 7 Menit</h1>
+                <p className="mt-2 text-body text-ink/75">Ikuti kelopaknya. Tarik, tahan, lepaskan pelan.</p>
+                <div className="mt-7 w-full">
                   <TensionSlider value={before} onChange={setBefore} label="Seberapa tegang kamu sekarang?" />
                 </div>
-                <Button size="lg" block className="mt-6" onClick={() => setStep(1)}>
+                <Button size="lg" block className="mt-5" onClick={() => setStep(1)}>
                   Mulai
                 </Button>
               </div>
