@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useCrisis } from "@/components/layout/CrisisProvider";
-import { PlantCoach } from "@/components/cerita/PlantCoach";
 import { Button, ChatInput, ChatList, SoftNotice } from "@/components/ui";
 import { LAB_MAX_TURNS, LAB_MIN_TURNS, LAB_REFRESH_TURNS, type ScenarioMeta } from "@/data/scenarioMeta";
 import { postApi, streamApi, type FailStatus } from "@/lib/api";
@@ -161,17 +160,7 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
       </div>
 
       {!locked && putaran < maxTurns && (
-        <div className="sticky bottom-0 flex flex-col gap-2.5 bg-gradient-to-t from-sage/60 to-transparent px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3">
-          <PlantCoach
-            topic={scenario.judul}
-            recent={messages
-              .filter((m): m is ChatMessage & { from: "me" | "them" } => m.from === "me" || m.from === "them")
-              .map((m) => ({ from: (m.from === "me" ? "helper" : "seeker") as "seeker" | "helper", text: m.text }))}
-            draft={draft}
-            onPick={setDraft}
-            onCrisis={lock}
-            disabled={!!busy}
-          />
+        <div className="sticky bottom-0 bg-gradient-to-t from-sage/60 to-transparent px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-4">
           <ChatInput value={draft} onChange={setDraft} onSend={send} disabled={!!busy} maxLength={800} />
         </div>
       )}
