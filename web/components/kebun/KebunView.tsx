@@ -15,6 +15,7 @@ import { decodeRadar } from "@/lib/quiz/score";
 import { renderPng, shareImage } from "@/lib/share";
 import { tint } from "@/lib/color";
 import { GrowingPlant } from "./GrowingPlant";
+import { GrowthStage } from "./GrowthStage";
 
 const tanggal = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
@@ -47,16 +48,20 @@ export function KebunView() {
             <p className="text-label text-ink/70">Kebunku</p>
             <h1 className="mt-1 text-title text-ink">Kebunmu masih kosong</h1>
           </section>
-          <Card className="flex flex-col items-center gap-3 py-8 text-center">
-            <PlantAvatar code="R-T-H-G" stage={1} size="lg" title="Biji siap ditanam" />
-            <p className="max-w-[30ch] text-body text-ink/75">
-              {leaves > 0
-                ? `Kamu sudah punya ${leaves} daun latihan. Ikuti kuis 1 menit untuk menanamnya.`
-                : "Ikuti kuis 1 menit untuk menanam biji pertamamu. Tanamanmu tumbuh setiap kamu berlatih di Lab."}
-            </p>
-            <Button href="/kuis" size="lg" className="mt-2" icon={<Sprout size={18} strokeWidth={1.5} />}>
-              Tanam lewat kuis
-            </Button>
+          <Card className="overflow-hidden p-0! text-center">
+            <GrowthStage stage={1} size="hero">
+              <PlantAvatar code="R-T-H-G" stage={1} px={176} title="Biji siap ditanam" />
+            </GrowthStage>
+            <div className="flex flex-col items-center gap-3 px-5 pb-7 pt-5">
+              <p className="max-w-[30ch] text-body text-ink/75">
+                {leaves > 0
+                  ? `Kamu sudah punya ${leaves} daun latihan. Ikuti kuis 1 menit untuk menanamnya.`
+                  : "Ikuti kuis 1 menit untuk menanam biji pertamamu. Tanamanmu tumbuh setiap kamu berlatih di Lab."}
+              </p>
+              <Button href="/kuis" size="lg" className="mt-2" icon={<Sprout size={18} strokeWidth={1.5} />}>
+                Tanam lewat kuis
+              </Button>
+            </div>
           </Card>
         </FadeIn>
       </>
@@ -98,22 +103,24 @@ export function KebunView() {
           <p className="mt-1 text-body text-ink/75">{p.julukan}</p>
         </section>
 
-        <Card className="flex flex-col items-center gap-3 pb-6 pt-4">
-          <GrowingPlant code={p.code} stage={stage} resting={garden.resting} px={176} practice={practice} />
-          <div className="flex flex-wrap justify-center gap-2">
-            <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-paper">{STAGE_NAMES[stage]}</span>
-            {garden.resting && <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-medium text-ink">Sedang istirahat</span>}
-          </div>
-          {step.target && (
-            <div className="mt-1 w-full">
-              <div className="mb-1.5 flex justify-between text-label text-ink/75">
-                <span>Menuju {STAGE_NAMES[step.target as Exclude<Stage, 0>]}</span>
-                <span className="tabular-nums">{Math.round(step.progress * 100)}%</span>
-              </div>
-              <ProgressBar value={step.progress} max={1} label={`Progres menuju ${STAGE_NAMES[step.target as Exclude<Stage, 0>]}`} />
+        <Card className="overflow-hidden p-0!">
+          <GrowingPlant code={p.code} stage={stage} resting={garden.resting} px={176} practice={practice} scene="hero" />
+          <div className="flex flex-col items-center gap-3 px-5 pb-6 pt-4">
+            <div className="flex flex-wrap justify-center gap-2">
+              <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-paper">{STAGE_NAMES[stage]}</span>
+              {garden.resting && <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-medium text-ink">Sedang istirahat</span>}
             </div>
-          )}
-          <p className="text-center text-[14px] leading-snug text-ink">{step.text}</p>
+            {step.target && (
+              <div className="mt-1 w-full">
+                <div className="mb-1.5 flex justify-between text-label text-ink/75">
+                  <span>Menuju {STAGE_NAMES[step.target as Exclude<Stage, 0>]}</span>
+                  <span className="tabular-nums">{Math.round(step.progress * 100)}%</span>
+                </div>
+                <ProgressBar value={step.progress} max={1} label={`Progres menuju ${STAGE_NAMES[step.target as Exclude<Stage, 0>]}`} />
+              </div>
+            )}
+            <p className="text-center text-[14px] leading-snug text-ink">{step.text}</p>
+          </div>
         </Card>
 
         {garden.resting && (

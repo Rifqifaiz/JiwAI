@@ -29,7 +29,7 @@ export function GrowthMoment({ event }: { event: GrowthEvent }) {
       </p>
       {p ? (
         <>
-          {event.after > event.before && <GrowingPlant code={p.code} stage={event.after} from={event.before} resting={event.resting} px={120} />}
+          {event.after > event.before && <GrowingPlant code={p.code} stage={event.after} from={event.before} resting={event.resting} px={120} scene="compact" />}
           {event.after === event.before && <p className="text-[14px] text-ink/75">Lihat progres {p.nama} di Kebunku.</p>}
         </>
       ) : (
