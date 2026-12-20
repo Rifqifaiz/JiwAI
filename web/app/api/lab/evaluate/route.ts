@@ -7,7 +7,7 @@ import { z } from "zod";
 import { LAB_MIN_TURNS, LAB_PASS_SCORE } from "@/data/scenarioMeta";
 import { scenarioScripts } from "@/data/scenarios";
 import { labEvaluatorSystem } from "@/lib/prompts/labEvaluator";
-import { AiError, aiJSON } from "@/lib/server/claude";
+import { AiError, aiConfigured, aiJSON } from "@/lib/server/claude";
 import { aiError, badRequest, limited, ok, readBody, unavailable } from "@/lib/server/http";
 import { readLabState, signLeaf, signPass, turnsOf } from "@/lib/server/labState";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -33,11 +33,14 @@ export type RaporOut = z.infer<typeof Rapor>;
 
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   if (!rateLimit(req, "lab-eval", 6)) return limited();
   const body = await readBody(req, Body);
   const state = body ? readLabState(body.state) : null;
   if (!state || turnsOf(state) < LAB_MIN_TURNS) return badRequest();
+  if (!aiConfigured()) return unavailable();
 
   const script = scenarioScripts[state.scenarioId];
   const transcript = state.transcript.map((t) => `${t.from === "penolong" ? "PENOLONG" : "TEMAN"}: ${t.text}`).join("\n");
@@ -55,7 +58,7 @@ export async function POST(req: Request) {
     // Kutipan harus benar-benar kalimat pengguna
     const kutipan = raw.kutipan.filter((k) => {
       const q = squash(k.kalimatPengguna);
-      return q.length > 0 && userLines.some((u) => u.includes(q));
+      return q.length > 0 && userLines.some((u) => u.includes(q) || (u.length >= 8 && q.includes(u)));
     });
     if (kutipan.length === 0) return aiError();
 

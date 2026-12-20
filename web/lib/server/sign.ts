@@ -17,6 +17,9 @@ function secret(): string {
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 const mac = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
 
+export const signingConfigured = () =>
+  process.env.NODE_ENV !== "production" || Boolean(process.env.APP_SIGNING_SECRET && process.env.APP_SIGNING_SECRET.length >= 32);
+
 export function sign<T extends object>(data: T, ttlSeconds: number): string {
   const payload = b64(JSON.stringify({ ...data, exp: Math.floor(Date.now() / 1000) + ttlSeconds }));
   return `${payload}.${mac(payload)}`;

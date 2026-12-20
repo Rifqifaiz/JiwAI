@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { WHISPER_SYSTEM } from "@/lib/prompts/whisper";
-import { AiError, aiJSON } from "@/lib/server/claude";
+import { AiError, aiConfigured, aiJSON } from "@/lib/server/claude";
 import { readKey } from "@/lib/server/copilot";
 import { guardText } from "@/lib/server/guard";
 import { aiError, badRequest, crisis, forbidden, limited, ok, readBody, unauthorized, unavailable, unverified } from "@/lib/server/http";
@@ -23,10 +23,13 @@ const Out = z.object({
   contohKalimat: z.string().max(240).optional(),
 });
 
+export const maxDuration = 30;
+
 export async function POST(req: Request) {
   if (!rateLimit(req, "whisper", 40)) return limited();
   const body = await readBody(req, Body);
   if (!body) return badRequest();
+  if (!aiConfigured()) return unavailable();
   const user = await userFromRequest(req);
   if (!user) return unauthorized();
   const key = readKey(body.key);

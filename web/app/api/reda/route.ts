@@ -4,7 +4,7 @@
  * - Radar Krisis memeriksa semua pesan pengguna sebelum diteruskan ke Claude.
  */
 import { z } from "zod";
-import { aiJSON, aiStream, AiError } from "@/lib/server/claude";
+import { aiConfigured, aiJSON, aiStream, AiError } from "@/lib/server/claude";
 import { guardText } from "@/lib/server/guard";
 import { aiError, badRequest, crisis, limited, ok, readBody, streamResponse, unavailable, unverified } from "@/lib/server/http";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -25,10 +25,13 @@ const ActionCard = z.object({
   detail: z.string().min(3).max(160),
 });
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   if (!rateLimit(req, "reda", 20)) return limited();
   const body = await readBody(req, Body);
   if (!body) return badRequest();
+  if (!aiConfigured()) return unavailable();
 
   const userTexts = body.messages.filter((m) => m.from === "me").map((m) => m.text);
   if (body.mode === "dialog" && userTexts.length > MAX_REDA_TURNS) return badRequest();

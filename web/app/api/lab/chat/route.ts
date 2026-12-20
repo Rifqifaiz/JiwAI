@@ -27,6 +27,8 @@ const Openness = z.object({ arah: z.enum(["naik", "tetap", "turun"]) });
 
 const STATE_MARK = "\u0000__STATE__:";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   if (!rateLimit(req, "lab-chat", 30)) return limited();
   const body = await readBody(req, Body);
@@ -92,8 +94,13 @@ export async function POST(req: Request) {
       },
       flush(controller) {
         if (failed || !reply.trim()) return;
-        const final: LabState = { ...next, transcript: [...next.transcript, { from: "teman", text: reply.trim() }] };
-        controller.enqueue(enc.encode(STATE_MARK + signLabState(final)));
+        try {
+          const final: LabState = { ...next, transcript: [...next.transcript, { from: "teman", text: reply.trim() }] };
+          controller.enqueue(enc.encode(STATE_MARK + signLabState(final)));
+        } catch {
+          console.error("[JiwAI] Gagal menandatangani state Lab (pastikan APP_SIGNING_SECRET terisi min. 32 karakter).");
+          controller.enqueue(enc.encode(STREAM_ERROR));
+        }
       },
     })
   );

@@ -20,6 +20,7 @@ export type FailStatus =
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: FailStatus };
 
 const STREAM_ERROR = "\u0000__JIWAI_ERROR__";
+const STATIC_PREVIEW = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "true";
 
 async function toFail(res: Response): Promise<FailStatus> {
   try {
@@ -35,6 +36,7 @@ function headers(token?: string): HeadersInit {
 }
 
 export async function postApi<T>(url: string, body: unknown, token?: string): Promise<ApiResult<T>> {
+  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
   try {
     const res = await fetch(url, { method: "POST", headers: headers(token), body: JSON.stringify(body) });
     if (!res.ok) return { ok: false, status: await toFail(res) };
@@ -45,6 +47,7 @@ export async function postApi<T>(url: string, body: unknown, token?: string): Pr
 }
 
 export async function getApi<T>(url: string, token?: string): Promise<ApiResult<T>> {
+  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
   try {
     const res = await fetch(url, { headers: headers(token), cache: "no-store" });
     if (!res.ok) return { ok: false, status: await toFail(res) };
@@ -60,6 +63,7 @@ export async function getApi<T>(url: string, token?: string): Promise<ApiResult<
  * `data` = teks mentah lengkap.
  */
 export async function streamApi(url: string, body: unknown, onText: (full: string) => void): Promise<ApiResult<string>> {
+  if (STATIC_PREVIEW) return { ok: false, status: "unavailable" };
   try {
     const res = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(body) });
     if (!res.ok || !res.body) return { ok: false, status: res.ok ? "error" : await toFail(res) };
@@ -73,6 +77,8 @@ export async function streamApi(url: string, body: unknown, onText: (full: strin
       if (full.includes(STREAM_ERROR)) return { ok: false, status: "ai_error" };
       onText(full.split("\u0000")[0]);
     }
+    full += dec.decode();
+    if (full.includes(STREAM_ERROR)) return { ok: false, status: "ai_error" };
     if (!full.split("\u0000")[0].trim()) return { ok: false, status: "ai_error" };
     return { ok: true, data: full };
   } catch {
