@@ -32,10 +32,10 @@ describe("resolveGeminiConfig & provider selection", () => {
 
     const custom = resolveGeminiConfig({
       GEMINI_API_KEY: "AIza-test",
-      GEMINI_MODEL: "gemini-3.5-flash-lite",
-      GEMINI_FALLBACK_MODELS: "gemini-3.5-flash-lite, gemini-2.5-flash",
+      GEMINI_MODEL: "gemini-2.5-flash",
+      GEMINI_FALLBACK_MODELS: "gemini-2.5-flash, gemini-4-hydrogen",
     });
-    expect(custom.models).toEqual(["gemini-3.5-flash-lite", "gemini-2.5-flash"]);
+    expect(custom.models).toEqual(["gemini-2.5-flash", "gemini-4-hydrogen"]);
 
     const noFb = resolveGeminiConfig({ GEMINI_API_KEY: "AIza-test", GEMINI_FALLBACK_MODELS: "off" });
     expect(noFb.models).toEqual([DEFAULT_GEMINI_MODEL]);

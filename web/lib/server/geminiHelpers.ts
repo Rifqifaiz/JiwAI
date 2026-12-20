@@ -6,8 +6,8 @@ import type { AiMessage } from "./openaiHelpers";
  * Tanpa `server-only` agar bisa diuji langsung di Vitest.
  */
 
-export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
-export const DEFAULT_GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"] as const;
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_GEMINI_FALLBACKS = ["gemini-2.5-flash", "gemini-4-hydrogen"] as const;
 export const DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 const SAFETY_SETTINGS = [
