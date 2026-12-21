@@ -18,6 +18,7 @@ const Body = z.object({
     .array(z.object({ from: z.enum(["me", "them"]), text: z.string().min(1).max(1000) }))
     .min(1)
     .max(MAX_REDA_TURNS * 2 + 2),
+  lang: z.enum(["id", "en"]).optional(),
 });
 
 const ActionCard = z.object({
@@ -49,15 +50,19 @@ export async function POST(req: Request) {
       .map((m) => ({ role: m.from === "me" ? ("user" as const) : ("assistant" as const), content: m.text })),
   ];
 
+  const lang = body.lang ?? "id";
   try {
     if (body.mode === "dialog") {
       if (messages[messages.length - 1].role !== "user") return badRequest();
       return streamResponse(
-        aiStream({ system: redaDialogSystem(body.cluster, userTexts.length), messages, effort: "low", maxTokens: 3000 })
+        aiStream({ system: redaDialogSystem(body.cluster, userTexts.length, lang), messages, effort: "low", maxTokens: 3000 })
       );
     }
-    messages.push({ role: "user", content: "(Rumuskan satu aksi mikro 15 menit sekarang.)" });
-    const card = await aiJSON(ActionCard, { system: redaActionSystem(body.cluster), messages, effort: "low", maxTokens: 3000 });
+    messages.push({
+      role: "user",
+      content: lang === "en" ? "(Formulate one 15-minute micro-action in English now.)" : "(Rumuskan satu aksi mikro 15 menit sekarang.)",
+    });
+    const card = await aiJSON(ActionCard, { system: redaActionSystem(body.cluster, lang), messages, effort: "low", maxTokens: 3000 });
     return ok(card);
   } catch (err) {
     if (err instanceof AiError && err.kind === "unconfigured") return unavailable();

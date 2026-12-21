@@ -1,7 +1,9 @@
 "use client";
+import { useLang } from "@/lib/i18n";
 
 /** Slider 1–10 "Seberapa tegang kamu sekarang?" (opsional, anonim). */
 export function TensionSlider({ value, onChange, label }: { value: number | null; onChange: (v: number) => void; label: string }) {
+  const { isEn } = useLang();
   return (
     <div className="w-full rounded-card bg-white/50 px-5 py-4 text-left">
       <div className="flex items-baseline justify-between">
@@ -21,8 +23,8 @@ export function TensionSlider({ value, onChange, label }: { value: number | null
         className="mt-3 h-11 w-full cursor-pointer accent-[#283618]"
       />
       <div className="flex justify-between text-label text-ink/70">
-        <span>Tenang</span>
-        <span>Tegang sekali</span>
+        <span>{isEn ? "Calm" : "Tenang"}</span>
+        <span>{isEn ? "Very tense" : "Tegang sekali"}</span>
       </div>
     </div>
   );

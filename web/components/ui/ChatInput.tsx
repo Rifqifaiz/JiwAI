@@ -1,5 +1,6 @@
 "use client";
 import { ArrowUp } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 /** Kolom ketik chat (terkontrol). */
 export function ChatInput({
@@ -7,7 +8,7 @@ export function ChatInput({
   onChange,
   onSend,
   disabled,
-  placeholder = "Tulis balasanmu…",
+  placeholder,
   maxLength = 1000,
 }: {
   value: string;
@@ -17,6 +18,9 @@ export function ChatInput({
   placeholder?: string;
   maxLength?: number;
 }) {
+  const { isEn } = useLang();
+  const ph = placeholder ?? (isEn ? "Write your reply…" : "Tulis balasanmu…");
+
   return (
     <form
       className="flex items-center gap-2"
@@ -26,7 +30,7 @@ export function ChatInput({
       }}
     >
       <label className="sr-only" htmlFor="chat-input">
-        Pesan
+        {isEn ? "Message" : "Pesan"}
       </label>
       <input
         id="chat-input"
@@ -35,12 +39,12 @@ export function ChatInput({
         disabled={disabled}
         maxLength={maxLength}
         autoComplete="off"
-        placeholder={placeholder}
+        placeholder={ph}
         className="min-h-12 flex-1 rounded-full bg-white/75 px-5 text-body text-ink shadow-soft placeholder:text-ink/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 disabled:opacity-60"
       />
       <button
         type="submit"
-        aria-label="Kirim"
+        aria-label={isEn ? "Send" : "Kirim"}
         disabled={disabled || !value.trim()}
         className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-paper shadow-soft transition-opacity disabled:opacity-40"
       >

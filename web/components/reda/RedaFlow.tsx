@@ -10,7 +10,9 @@ import { apiUrl, postApi, streamApi, type FailStatus } from "@/lib/api";
 import { detectCrisis } from "@/lib/crisisRadar";
 import { cn } from "@/lib/cn";
 import { fadeUp } from "@/lib/motion";
-import { MAX_REDA_TURNS, REDA_CLUSTERS, REDA_OPENERS, type RedaCluster } from "@/data/reda";
+import { MAX_REDA_TURNS, type RedaCluster } from "@/data/reda";
+import { useLang } from "@/lib/i18n";
+import { localizeRedaCluster, localizeRedaOpener } from "@/lib/i18n/enData";
 import { downloadBlob, renderPng } from "@/lib/share";
 import type { ChatMessage } from "@/lib/types";
 import { BreathingSanctuary, RedaAmbientBackdrop } from "./BreathingSanctuary";
@@ -36,6 +38,7 @@ const mid = () => `m${++idSeq}`;
  * riwayat hanya di state React ini dan hilang saat halaman ditutup.
  */
 export function RedaFlow() {
+  const { lang, isEn } = useLang();
   const { openCrisis } = useCrisis();
   const [step, setStep] = useState(0);
   const [cluster, setCluster] = useState<RedaCluster | null>(null);
@@ -49,7 +52,9 @@ export function RedaFlow() {
   const [after, setAfter] = useState<number | null>(null);
   const cardRef = useRef<HTMLElement>(null);
 
-  const titles = ["", "Apa yang paling terasa berat?", "Kita urai pelan-pelan", "Satu langkah kecil", "Kartu untukmu"];
+  const titles = isEn
+    ? ["", "What feels heaviest right now?", "Let's untangle it gently", "One tiny step", "A card for you"]
+    : ["", "Apa yang paling terasa berat?", "Kita urai pelan-pelan", "Satu langkah kecil", "Kartu untukmu"];
   const userTurns = messages.filter((m) => m.from === "me").length;
   const lastIsAi = messages[messages.length - 1]?.from === "them";
 
@@ -66,7 +71,7 @@ export function RedaFlow() {
 
   function startDialog() {
     if (!cluster) return;
-    setMessages([{ id: mid(), from: "them", text: REDA_OPENERS[cluster] }]);
+    setMessages([{ id: mid(), from: "them", text: localizeRedaOpener(cluster, lang) }]);
     setStep(2);
   }
 
@@ -91,7 +96,7 @@ export function RedaFlow() {
     const replyId = mid();
     const res = await streamApi(
       "/api/reda",
-      { mode: "dialog", cluster, messages: history.map(({ from, text }) => ({ from, text })) },
+      { mode: "dialog", cluster, messages: history.map(({ from, text }) => ({ from, text })), lang },
       (full) => setMessages([...history!, { id: replyId, from: "them", text: full }])
     );
     setBusy(false);
@@ -110,6 +115,7 @@ export function RedaFlow() {
       mode: "aksi",
       cluster,
       messages: messages.map(({ from, text }) => ({ from, text })),
+      lang,
     });
     setBusy(false);
     if (res.ok) setAksi(res.data);
@@ -153,7 +159,7 @@ export function RedaFlow() {
 
       <div className="flex flex-1 flex-col px-6 pb-8">
         <div className="flex items-center justify-between pt-2">
-          <span className="text-label text-ink/70">Tanpa login · tidak disimpan</span>
+          <span className="text-label text-ink/70">{isEn ? "No login · never saved" : "Tanpa login · tidak disimpan"}</span>
           {step > 0 && <Stepper total={4} current={step} />}
         </div>
 
@@ -162,13 +168,19 @@ export function RedaFlow() {
             {step === 0 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
                 <BreathingSanctuary />
-                <h1 className="mt-6 text-title text-ink">Ruang Reda 7 Menit</h1>
-                <p className="mt-2 text-body text-ink/75">Ikuti kelopaknya. Tarik, tahan, lepaskan pelan.</p>
+                <h1 className="mt-6 text-title text-ink">{isEn ? "7-Minute Calm Space" : "Ruang Reda 7 Menit"}</h1>
+                <p className="mt-2 text-body text-ink/75">
+                  {isEn ? "Follow the petals. Breathe in, hold, and release gently." : "Ikuti kelopaknya. Tarik, tahan, lepaskan pelan."}
+                </p>
                 <div className="mt-7 w-full">
-                  <TensionSlider value={before} onChange={setBefore} label="Seberapa tegang kamu sekarang?" />
+                  <TensionSlider
+                    value={before}
+                    onChange={setBefore}
+                    label={isEn ? "How tense do you feel right now?" : "Seberapa tegang kamu sekarang?"}
+                  />
                 </div>
                 <Button size="lg" block className="mt-5" onClick={() => setStep(1)}>
-                  Mulai
+                  {isEn ? "Start" : "Mulai"}
                 </Button>
               </div>
             )}
@@ -192,14 +204,14 @@ export function RedaFlow() {
                         )}
                       >
                         <Icon size={22} strokeWidth={1.5} aria-hidden />
-                        <span className="text-[15px] font-semibold leading-snug text-ink">{REDA_CLUSTERS[id]}</span>
+                        <span className="text-[15px] font-semibold leading-snug text-ink">{localizeRedaCluster(id, lang)}</span>
                       </button>
                     );
                   })}
                 </div>
                 <div className="min-h-8 flex-1" aria-hidden />
                 <Button size="lg" block disabled={!cluster} onClick={startDialog}>
-                  Lanjut
+                  {isEn ? "Continue" : "Lanjut"}
                 </Button>
               </>
             )}
@@ -207,7 +219,7 @@ export function RedaFlow() {
             {step === 2 && (
               <>
                 <ChatList messages={messages} className="mt-6" />
-                {busy && !lastIsAi && <p className="mt-3 text-label text-ink/70">Sedang menulis…</p>}
+                {busy && !lastIsAi && <p className="mt-3 text-label text-ink/70">{isEn ? "Writing…" : "Sedang menulis…"}</p>}
                 {fail && (
                   <div className="mt-4">
                     <SoftNotice status={fail} onRetry={() => send(messages)} />
@@ -217,11 +229,17 @@ export function RedaFlow() {
                 {!locked && (
                   <div className="flex flex-col gap-3">
                     {userTurns < MAX_REDA_TURNS && (
-                      <ChatInput value={draft} onChange={setDraft} onSend={() => send()} disabled={busy} placeholder="Tulis pelan-pelan…" />
+                      <ChatInput
+                        value={draft}
+                        onChange={setDraft}
+                        onSend={() => send()}
+                        disabled={busy}
+                        placeholder={isEn ? "Write slowly…" : "Tulis pelan-pelan…"}
+                      />
                     )}
                     {userTurns >= 2 && lastIsAi && !busy && (
                       <Button size="lg" block variant={userTurns >= MAX_REDA_TURNS ? "primary" : "secondary"} onClick={makeAksi}>
-                        Lanjut ke langkah kecil
+                        {isEn ? "Continue to a tiny step" : "Lanjut ke langkah kecil"}
                       </Button>
                     )}
                   </div>
@@ -231,7 +249,11 @@ export function RedaFlow() {
 
             {step === 3 && (
               <>
-                {busy && <p className="mt-8 text-body text-ink/75">Merumuskan langkah kecilmu…</p>}
+                {busy && (
+                  <p className="mt-8 text-body text-ink/75">
+                    {isEn ? "Shaping one tiny step for you…" : "Merumuskan langkah kecilmu…"}
+                  </p>
+                )}
                 {fail && !busy && (
                   <div className="mt-8">
                     <SoftNotice status={fail} onRetry={makeAksi} />
@@ -240,7 +262,7 @@ export function RedaFlow() {
                 {aksi && (
                   <div className="mt-8 rounded-card-lg bg-white/65 p-6 shadow-soft">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/40 px-3 py-1 text-label font-medium text-ink">
-                      <Timer size={14} strokeWidth={1.5} aria-hidden /> 15 menit
+                      <Timer size={14} strokeWidth={1.5} aria-hidden /> {isEn ? "15 minutes" : "15 menit"}
                     </span>
                     <p className="mt-4 text-subtitle text-ink">{aksi.judul}</p>
                     <p className="mt-2 text-body text-ink/75">{aksi.detail}</p>
@@ -248,7 +270,7 @@ export function RedaFlow() {
                 )}
                 <div className="min-h-8 flex-1" aria-hidden />
                 <Button size="lg" block disabled={!aksi} onClick={() => setStep(4)}>
-                  Aku coba
+                  {isEn ? "I'll try this" : "Aku coba"}
                 </Button>
               </>
             )}
@@ -260,27 +282,31 @@ export function RedaFlow() {
                   <Logo size="sm" />
                   <div className="mt-auto flex flex-col gap-5">
                     <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-sage/40 px-3 py-1 text-label font-medium text-ink">
-                      <Timer size={14} strokeWidth={1.5} aria-hidden /> 15 menit
+                      <Timer size={14} strokeWidth={1.5} aria-hidden /> {isEn ? "15 minutes" : "15 menit"}
                     </span>
                     <div>
-                      <p className="text-label text-ink/70">Langkah kecilku</p>
+                      <p className="text-label text-ink/70">{isEn ? "My tiny step" : "Langkah kecilku"}</p>
                       <p className="text-subtitle text-ink">{aksi.judul}</p>
                     </div>
                     <div className="rounded-[16px] bg-sage/35 px-4 py-3">
-                      <p className="text-label text-ink/75">Cara memulai</p>
+                      <p className="text-label text-ink/75">{isEn ? "How to begin" : "Cara memulai"}</p>
                       <p className="text-[15px] font-medium text-ink">{aksi.detail}</p>
                     </div>
                   </div>
                 </article>
                 <div className="mt-6">
-                  <TensionSlider value={after} onChange={setAfter} label="Sekarang, seberapa tegang?" />
+                  <TensionSlider
+                    value={after}
+                    onChange={setAfter}
+                    label={isEn ? "How tense do you feel now?" : "Sekarang, seberapa tegang?"}
+                  />
                 </div>
                 <div className="mt-6 flex flex-col gap-3">
                   <Button size="lg" block onClick={download} icon={<Download size={18} strokeWidth={1.5} />}>
-                    Unduh kartu
+                    {isEn ? "Download card" : "Unduh kartu"}
                   </Button>
                   <Button variant="ghost" block onClick={finish}>
-                    Selesai
+                    {isEn ? "Done" : "Selesai"}
                   </Button>
                 </div>
               </>

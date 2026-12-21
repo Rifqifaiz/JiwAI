@@ -2,56 +2,56 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PlantAvatar } from "@/components/plants/PlantAvatar";
 import { Button, ProgressBar } from "@/components/ui";
-import { questions } from "@/data/questions";
 import { getPlant } from "@/data/plants";
 import { now } from "@/lib/clock";
 import { recordQuiz, useGarden } from "@/lib/garden";
 import { canRequiz, requizOpensAt } from "@/lib/growth";
+import { useLang } from "@/lib/i18n";
+import { localizePlant, localizeQuestions } from "@/lib/i18n/enData";
 import { computeResult, encodeRadar, optionIndex, resultHref, shuffle } from "@/lib/quiz/score";
-import type { QuizOption } from "@/lib/types";
 import { fadeSlide, fadeUp } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
 type Phase = "intro" | "question" | "loading";
 
 /**
- * Alur kuis. Semua skor dihitung di browser (lib/quiz/score.ts);
- * jawaban hanya ada di state React dan tidak dikirim ke mana pun.
- * Hasil (kode tanaman) menanam biji di Kebunku; kuis ulang mengikuti aturan Sistem Tumbuh.
+ * Alur kuis SJT 8 pertanyaan. Semua skor dihitung di browser (lib/quiz/score.ts).
  */
 export function QuizFlow() {
   const router = useRouter();
+  const { lang, isEn } = useLang();
   const { garden } = useGarden();
-  const mine = garden?.plantCode ? getPlant(garden.plantCode) : undefined;
+  const qs = useMemo(() => localizeQuestions(lang), [lang]);
+  const rawMine = garden?.plantCode ? getPlant(garden.plantCode) : undefined;
+  const mine = rawMine ? localizePlant(rawMine, lang) : undefined;
   const requizOpen = garden ? canRequiz(garden, now()) : true;
   const opensAt = garden ? requizOpensAt(garden) : null;
   const [phase, setPhase] = useState<Phase>("intro");
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  // urutan tampilan pilihan diacak sekali saat kuis dimulai (skor tetap terikat ke id pilihan)
-  const [order, setOrder] = useState<QuizOption[][]>(() => questions.map((x) => x.pilihan));
+  // urutan id pilihan diacak sekali saat kuis dimulai; teks mengikuti bahasa aktif
+  const [orderIds, setOrderIds] = useState<string[][]>(() => qs.map((x) => x.pilihan.map((o) => o.id)));
   const [href, setHref] = useState<string | null>(null);
 
-  const q = questions[index];
-  const total = questions.length;
+  const q = qs[index];
+  const total = qs.length;
 
   function start() {
-    setOrder(questions.map((x) => shuffle(x.pilihan)));
+    setOrderIds(qs.map((x) => shuffle(x.pilihan.map((o) => o.id))));
     setPhase("question");
   }
 
   function choose(optionId: string) {
     const next = { ...answers, [q.id]: optionId };
     setAnswers(next);
-    // jeda singkat agar centang terlihat, lalu lanjut halus
     window.setTimeout(() => {
       if (index < total - 1) setIndex((i) => i + 1);
       else {
-        const result = computeResult(questions.map((x) => optionIndex(next[x.id])));
+        const result = computeResult(qs.map((x) => optionIndex(next[x.id])));
         recordQuiz(result.code, encodeRadar(result.radar));
         setHref(resultHref(result));
         setPhase("loading");
@@ -59,7 +59,6 @@ export function QuizFlow() {
     }, 320);
   }
 
-  // layar "Menyusun kartumu…" sebentar, lalu ke hasil
   useEffect(() => {
     if (phase !== "loading" || !href) return;
     const t = window.setTimeout(() => router.push(href), 1800);
@@ -72,6 +71,10 @@ export function QuizFlow() {
     if (phase === "question") return setPhase("intro");
     router.push("/beranda");
   }
+
+  const orderedOptions = orderIds[index]
+    .map((id) => q.pilihan.find((o) => o.id === id))
+    .filter((o): o is NonNullable<typeof o> => Boolean(o));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -93,22 +96,30 @@ export function QuizFlow() {
                   <PlantAvatar key={c} code={c} size="sm" />
                 ))}
               </div>
-              <h1 className="text-display text-ink">Kartu Gaya Menolong</h1>
+              <h1 className="text-display text-ink">{isEn ? "Helping Style Card" : "Kartu Gaya Menolong"}</h1>
               <p className="mt-4 text-body text-ink/75">
-                8 pertanyaan singkat · bukan tes kepribadian atau diagnosis
+                {isEn
+                  ? "8 short situational questions · not a personality test or clinical diagnosis"
+                  : "8 pertanyaan singkat · bukan tes kepribadian atau diagnosis"}
               </p>
               {mine && (
                 <p role="note" className="mt-5 rounded-card bg-white/55 px-4 py-3 text-[14px] leading-snug text-ink/85">
                   {requizOpen
-                    ? `Kuis ulang terbuka. Kalau jenismu berubah dari ${mine.nama}, tahap dan daun latihanmu ikut pindah ke tanaman baru.`
+                    ? isEn
+                      ? `Retake is open. If your plant type changes from ${mine.nama}, your stage and practice leaves carry over.`
+                      : `Kuis ulang terbuka. Kalau jenismu berubah dari ${mine.nama}, tahap dan daun latihanmu ikut pindah ke tanaman baru.`
                     : (garden?.stage ?? 0) >= 4 && opensAt
-                      ? `Kuis ulang maksimal sekali tiap 30 hari. Kuis berikutnya untuk ${mine.nama} terbuka pada ${opensAt.toLocaleDateString("id-ID", { day: "numeric", month: "long" })}. Hasil kali ini tidak mengubah kebunmu.`
-                      : `Kamu sudah menanam ${mine.nama}. Kuis ulang terbuka mulai tahap Tanaman Muda. Hasil kali ini tidak mengubah kebunmu.`}
+                      ? isEn
+                        ? `Retakes are available once every 30 days. Next retake for ${mine.nama} opens on ${opensAt.toLocaleDateString("en-US", { month: "long", day: "numeric" })}. This run won't change your garden.`
+                        : `Kuis ulang maksimal sekali tiap 30 hari. Kuis berikutnya untuk ${mine.nama} terbuka pada ${opensAt.toLocaleDateString("id-ID", { day: "numeric", month: "long" })}. Hasil kali ini tidak mengubah kebunmu.`
+                      : isEn
+                        ? `You already planted ${mine.nama}. Retakes unlock at the Young Plant stage. This run won't change your garden.`
+                        : `Kamu sudah menanam ${mine.nama}. Kuis ulang terbuka mulai tahap Tanaman Muda. Hasil kali ini tidak mengubah kebunmu.`}
                 </p>
               )}
             </div>
             <Button size="lg" block onClick={start}>
-              Mulai
+              {isEn ? "Start" : "Mulai"}
             </Button>
           </motion.section>
         )}
@@ -123,7 +134,7 @@ export function QuizFlow() {
             className="flex flex-1 flex-col px-6 pb-10"
           >
             <div className="flex items-center gap-3 pt-2">
-              <ProgressBar value={index + 1} max={total} label="Progres kuis" />
+              <ProgressBar value={index + 1} max={total} label={isEn ? "Quiz progress" : "Progres kuis"} />
               <span className="shrink-0 text-label tabular-nums text-ink/70">
                 {index + 1}/{total}
               </span>
@@ -139,8 +150,8 @@ export function QuizFlow() {
                 className="flex flex-1 flex-col"
               >
                 <h1 className="mt-10 text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink">{q.teks}</h1>
-                <ul className="mt-8 flex flex-col gap-3" role="radiogroup" aria-label="Pilihan jawaban">
-                  {order[index].map((o) => {
+                <ul className="mt-8 flex flex-col gap-3" role="radiogroup" aria-label={isEn ? "Answer choices" : "Pilihan jawaban"}>
+                  {orderedOptions.map((o) => {
                     const selected = answers[q.id] === o.id;
                     return (
                       <li key={o.id}>
@@ -185,13 +196,13 @@ export function QuizFlow() {
           >
             <div className="relative grid place-items-center">
               <div className="animate-breathe absolute size-48 rounded-full bg-white/50" aria-hidden />
-              <PlantAvatar code="R-T-H-G" stage={1} size="lg" title="Biji sedang ditanam" />
+              <PlantAvatar code="R-T-H-G" stage={1} size="lg" title={isEn ? "Planting your seed" : "Biji sedang ditanam"} />
             </div>
-            <h1 className="mt-10 text-title text-ink">Menyusun kartumu…</h1>
-            <p className="mt-2 text-body text-ink/75">Sebentar, ambil napas dulu.</p>
+            <h1 className="mt-10 text-title text-ink">{isEn ? "Crafting your card…" : "Menyusun kartumu…"}</h1>
+            <p className="mt-2 text-body text-ink/75">{isEn ? "Just a moment, take a gentle breath." : "Sebentar, ambil napas dulu."}</p>
             {href && (
               <Button href={href} size="lg" className="mt-10 w-full">
-                Lihat hasil
+                {isEn ? "See result" : "Lihat hasil"}
               </Button>
             )}
           </motion.section>

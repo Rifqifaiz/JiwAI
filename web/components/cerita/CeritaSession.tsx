@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button, Card, SoftNotice } from "@/components/ui";
 import { CERITA_TOPICS, DEMO_KEY_PREFIX, SEEKER_KEY_STORAGE, type CeritaTopic } from "@/data/cerita";
 import { getApi, postApi, type FailStatus } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 import { fadeUp } from "@/lib/motion";
 import { QUEUE_REDA_OFFER_MS } from "@/lib/piket";
 import { ChatRoom, type EndReason } from "./ChatRoom";
@@ -28,6 +29,7 @@ type View =
 /** Sisi pencari cerita: antrean → chat realtime (atau simulasi prototipe) → selesai. */
 export function CeritaSession() {
   const router = useRouter();
+  const { isEn } = useLang();
   const [key, setKey] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: "loading" });
   const [now, setNow] = useState(0);
@@ -117,9 +119,12 @@ export function CeritaSession() {
         {view.kind === "loading" && <Card className="h-40 animate-pulse" aria-label="Memuat" />}
 
         {view.kind === "none" && (
-          <Centered title="Belum ada sesi" text="Pilih topik di lobi untuk mulai ngobrol.">
+          <Centered
+            title={isEn ? "No active session" : "Belum ada sesi"}
+            text={isEn ? "Pick a topic in the lobby to start chatting." : "Pilih topik di lobi untuk mulai ngobrol."}
+          >
             <Button href="/cerita" size="lg" block>
-              Ke lobi Ruang Cerita
+              {isEn ? "Back to Story Space lobby" : "Ke lobi Ruang Cerita"}
             </Button>
           </Centered>
         )}
@@ -132,46 +137,65 @@ export function CeritaSession() {
               <span className="grid size-16 place-items-center rounded-full bg-sage/40">
                 <MessageCircleHeart size={26} strokeWidth={1.5} aria-hidden />
               </span>
-              <p className="text-subtitle text-ink">Menunggu Penjaga Sebaya</p>
+              <p className="text-subtitle text-ink">{isEn ? "Waiting for a Peer Guard" : "Menunggu Penjaga Sebaya"}</p>
               <p className="text-body text-ink/75" aria-live="polite">
-                Posisimu di antrean: <span className="font-semibold text-ink">{view.q.position}</span>
+                {isEn ? "Your queue position: " : "Posisimu di antrean: "}
+                <span className="font-semibold text-ink">{view.q.position}</span>
               </p>
-              <p className="text-label text-ink/70">Tarik napas pelan. Kami kabari begitu ada yang siap.</p>
+              <p className="text-label text-ink/70">
+                {isEn ? "Take a slow breath. We'll connect you as soon as someone is ready." : "Tarik napas pelan. Kami kabari begitu ada yang siap."}
+              </p>
             </Card>
             {now > 0 && now - new Date(view.q.createdAt).getTime() > QUEUE_REDA_OFFER_MS && (
               <motion.div variants={fadeUp} initial="hidden" animate="show">
                 <Card tone="sage" className="flex flex-col gap-3">
                   <p className="text-[14px] leading-snug text-ink">
-                    Antreannya agak lama malam ini. Sambil menunggu, mau menenangkan diri dulu di Ruang Reda?
+                    {isEn
+                      ? "The queue is a bit busy right now. Want to unwind in 7-Min Calm Space while you wait?"
+                      : "Antreannya agak lama malam ini. Sambil menunggu, mau menenangkan diri dulu di Ruang Reda?"}
                   </p>
                   <Button href="/reda" variant="soft" size="sm" icon={<Leaf size={16} strokeWidth={1.5} />}>
-                    Buka Ruang Reda
+                    {isEn ? "Open Calm Space" : "Buka Ruang Reda"}
                   </Button>
                 </Card>
               </motion.div>
             )}
             <Button variant="ghost" size="sm" onClick={cancel}>
-              Batalkan antrean
+              {isEn ? "Leave queue" : "Batalkan antrean"}
             </Button>
           </motion.div>
         )}
 
         {view.kind === "ended" && (
           <Centered
-            title={view.reason === "crisis" ? "Sesi dijeda demi keselamatanmu" : "Sesi sudah selesai"}
+            title={
+              view.reason === "crisis"
+                ? isEn
+                  ? "Session paused for your safety"
+                  : "Sesi dijeda demi keselamatanmu"
+                : isEn
+                  ? "Session ended"
+                  : "Sesi sudah selesai"
+            }
             text={
               view.reason === "crisis"
-                ? "Bantuan profesional selalu ada. Kartu Krisis bisa kamu buka kapan saja dari tombol di kanan atas."
+                ? isEn
+                  ? "Professional support is always here. You can open the Crisis Card anytime from the top right."
+                  : "Bantuan profesional selalu ada. Kartu Krisis bisa kamu buka kapan saja dari tombol di kanan atas."
                 : view.reason === "timeout"
-                  ? "Waktu 30 menit sudah habis. Terima kasih sudah bercerita. Isi obrolan sudah dihapus."
-                  : "Terima kasih sudah bercerita. Isi obrolan sudah dihapus dari perangkat."
+                  ? isEn
+                    ? "The 30-minute session has ended. Thank you for sharing—chat messages have been cleared."
+                    : "Waktu 30 menit sudah habis. Terima kasih sudah bercerita. Isi obrolan sudah dihapus."
+                  : isEn
+                    ? "Thank you for sharing. All chat messages have been cleared from your device."
+                    : "Terima kasih sudah bercerita. Isi obrolan sudah dihapus dari perangkat."
             }
           >
             <Button href="/reda" variant="secondary" size="lg" block icon={<Leaf size={18} strokeWidth={1.5} />}>
-              Tenangkan diri di Ruang Reda
+              {isEn ? "Unwind in Calm Space" : "Tenangkan diri di Ruang Reda"}
             </Button>
             <Button href="/beranda" variant="ghost" size="md" block>
-              Kembali ke beranda
+              {isEn ? "Back to Home" : "Kembali ke beranda"}
             </Button>
           </Centered>
         )}

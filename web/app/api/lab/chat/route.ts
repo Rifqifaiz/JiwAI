@@ -21,6 +21,7 @@ const Body = z.object({
   state: z.string().optional(),
   message: z.string().trim().min(1).max(800),
   refresh: z.boolean().optional(),
+  lang: z.enum(["id", "en"]).optional(),
 });
 
 const Openness = z.object({ arah: z.enum(["naik", "tetap", "turun"]) });
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
     ...next.transcript.map((t) => ({ role: t.from === "penolong" ? ("user" as const) : ("assistant" as const), content: t.text })),
   ];
 
-  const upstream = aiStream({ system: labPersonaSystem(script, next.keterbukaan), messages, effort: "low", maxTokens: 3000 });
+  const upstream = aiStream({ system: labPersonaSystem(script, next.keterbukaan, body.lang ?? "id"), messages, effort: "low", maxTokens: 3000 });
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   let reply = "";

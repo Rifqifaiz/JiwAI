@@ -19,6 +19,7 @@ const Body = z.object({
     .array(z.object({ from: z.enum(["me", "them"]), text: z.string().trim().min(1).max(1000) }))
     .min(1)
     .max(30),
+  lang: z.enum(["id", "en"]).optional(),
 });
 
 export const maxDuration = 60;
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
   try {
     return streamResponse(
       aiStream({
-        system: copilotDemoSystem(body.role, body.topic),
+        system: copilotDemoSystem(body.role, body.topic, body.lang ?? "id"),
         messages,
         effort: "low",
         maxTokens: 2000,

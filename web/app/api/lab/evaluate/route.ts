@@ -12,7 +12,7 @@ import { aiError, badRequest, limited, ok, readBody, unavailable } from "@/lib/s
 import { readLabState, signLeaf, signPass, turnsOf } from "@/lib/server/labState";
 import { rateLimit } from "@/lib/server/rateLimit";
 
-const Body = z.object({ state: z.string() });
+const Body = z.object({ state: z.string(), lang: z.enum(["id", "en"]).optional() });
 
 const Indikator = z.number().int().min(0).max(25);
 const Rapor = z.object({
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
 
   try {
     const raw = await aiJSON(Rapor, {
-      system: labEvaluatorSystem(script),
+      system: labEvaluatorSystem(script, body?.lang ?? "id"),
       messages: [{ role: "user", content: `Transkrip latihan:\n\n${transcript}` }],
       effort: "medium",
       maxTokens: 16000,

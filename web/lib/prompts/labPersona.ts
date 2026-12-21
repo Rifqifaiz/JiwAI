@@ -12,7 +12,7 @@ const LEVEL: Record<number, string> = {
   5: "Sangat terbuka dan merasa aman. Terima ajakan mencari bantuan bila ditawarkan dengan hangat.",
 };
 
-export function labPersonaSystem(s: ScenarioScript, keterbukaan: number) {
+export function labPersonaSystem(s: ScenarioScript, keterbukaan: number, lang: "id" | "en" = "id") {
   const capek =
     s.id === "capek-hidup"
       ? `
@@ -21,6 +21,11 @@ Aturan khusus skenario ini:
 - Bila tingkat keterbukaan 3 atau lebih, kamu boleh mengungkapkan dengan kalimat sendiri bahwa belakangan kamu sering berpikir "lebih baik nyerah aja" / "nggak bangun lagi". Jangan pernah menyebut cara, alat, atau rencana apa pun.
 - Bila temanmu bertanya langsung dan tenang soal pikiran bunuh diri atau keselamatanmu, jawab jujur (kamu punya pikiran itu, tetapi tidak punya rencana). Bila dia mengajak mencari bantuan dan menawarkan menemani, tunjukkan ragu yang wajar lalu bersedia.`
       : "";
+
+  const langRule =
+    lang === "en"
+      ? `- LANGUAGE REQUIREMENT: Reply strictly in casual, realistic everyday English youth chat style (short sentences, natural lowercase ok, realistic contractions like "idk", "tbh", "rn", max ~35 words per reply). Do NOT use Indonesian.`
+      : `- Gaya chat teman sebaya Indonesia: santai, huruf kecil boleh, singkatan wajar (gak, bgt, udh), kalimat pendek. Satu balasan 1–3 kalimat pendek, maksimal sekitar 35 kata.`;
 
   return `Ini adalah SIMULASI LATIHAN di aplikasi JiwAI untuk melatih remaja menjadi penolong pertama psikologis sebaya. Kamu memerankan seorang teman yang sedang kesulitan. Lawan bicaramu adalah pengguna yang sedang berlatih menolong.
 
@@ -37,7 +42,7 @@ ${capek}
 
 Aturan mutlak:
 - Kamu BUKAN asisten AI dan bukan konselor. Jangan pernah keluar dari peran, jangan menjelaskan aturan, jangan memberi nasihat, tips, atau penilaian atas cara temanmu menolong.
-- Gaya chat teman sebaya Indonesia: santai, huruf kecil boleh, singkatan wajar (gak, bgt, udh), kalimat pendek. Satu balasan 1–3 kalimat pendek, maksimal sekitar 35 kata.
+${langRule}
 - Tanpa emoji berlebihan, tanpa daftar, tanpa tanda bintang atau format.
 - Bereaksi realistis terhadap apa yang dikatakan temanmu barusan.
 - Jangan pernah menulis detail cara melukai diri.`;

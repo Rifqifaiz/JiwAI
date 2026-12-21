@@ -8,12 +8,13 @@ import {
   dimensionScore,
   encodeRadar,
   optionIndex,
+  resilienceScore,
   salingMelengkapi,
   shuffle,
   temanSeirama,
 } from "./score";
 
-describe("tabel skor", () => {
+describe("tabel skor SJT terkalibrasi", () => {
   it("cocok dengan 8 pertanyaan × 4 pilihan", () => {
     expect(SCORE_TABLE).toHaveLength(questions.length);
     questions.forEach((q, i) => expect(SCORE_TABLE[i]).toHaveLength(q.pilihan.length));
@@ -22,22 +23,23 @@ describe("tabel skor", () => {
     expect(optionIndex("1a")).toBe(0);
     expect(optionIndex("8d")).toBe(3);
   });
-  it("skor dimensi dibatasi 10–95", () => {
-    expect(dimensionScore(0)).toBe(50);
-    expect(dimensionScore(6)).toBe(95);
-    expect(dimensionScore(-6)).toBe(10);
+  it("skor dimensi dibatasi 24–96 dengan baseline 52", () => {
+    expect(dimensionScore(0)).toBe(52);
+    expect(dimensionScore(7)).toBe(96);
+    expect(dimensionScore(-6)).toBe(24);
+  });
+  it("resiliensi empati memadukan batas diri (62%) dan regulasi tenang (38%)", () => {
+    expect(resilienceScore({ dgr: 70, val: 80, sol: 60, ten: 90, bts: 30, tny: 60 })).toBe(53);
   });
 });
 
 describe("tiap sumbu (menang 2–0)", () => {
-  // basis: semua pilihan pertama → R-T-H-G
   const base = [0, 0, 0, 0, 0, 0, 0, 0];
-  it("semua pilihan pertama → R-T-H-G dengan radar yang benar", () => {
+  it("semua pilihan pertama → R-T-H-G dengan profil radar terkalibrasi", () => {
     const r = computeResult(base);
     expect(r.code).toBe("R-T-H-G");
-    // dgr 1+2+1=4 → 90; val 2+1+1+1+1=6 → 95 (clamp); sol 0 → 50; ten 2+1=3 → 80; bts -2-2-1-1=-6 → 10; tny 0 → 50
-    expect(r.radar).toEqual({ dgr: 90, val: 95, sol: 50, ten: 80, bts: 10, tny: 50 });
-    expect(r.bateraiEmpati).toBe(10);
+    expect(r.radar).toEqual({ dgr: 96, val: 96, sol: 52, ten: 78, bts: 24, tny: 49 });
+    expect(r.bateraiEmpati).toBe(45);
   });
   it("Fokus: Q1+Q2 pilihan Langkah → L", () => {
     expect(computeResult([2, 3, 0, 0, 0, 0, 0, 0]).code[0]).toBe("L");
@@ -58,33 +60,24 @@ describe("tiap sumbu (menang 2–0)", () => {
 
 describe("kasus seri 1–1", () => {
   it("Fokus seri: val ≥ sol → R", () => {
-    // Q1a (R, val+2) + Q2c (L, sol+1) → val 2+... ≥ sol 1
     expect(computeResult([0, 2, 0, 0, 0, 0, 0, 0]).code[0]).toBe("R");
   });
   it("Fokus seri: val < sol → L", () => {
-    // Q1b (R) + Q2d (L, sol+2); pilihan lain tidak menambah val
     const r = computeResult([1, 3, 0, 1, 2, 2, 2, 1]);
     expect(r.radar.val).toBeLessThan(r.radar.sol);
     expect(r.code[0]).toBe("L");
   });
-  it("Tempo seri: ten ≥ 60 → T, selain itu S", () => {
-    // Q3a (T, ten+2) + Q4c (S, ten-1) → ten 1 (+Q1/Q2 lain 0) = 60 → T
+  it("Tempo seri: ten ≥ 58 → T, selain itu S", () => {
     expect(computeResult([0, 0, 0, 2, 0, 0, 0, 0]).code[2]).toBe("T");
-    // Q3c (S) + Q4a (T, ten+1) → ten 1 → 60 → T ; tambahkan Q7b (ten-1) → 50 → S
-    expect(computeResult([0, 0, 2, 0, 0, 0, 1, 0]).code[2]).toBe("S");
+    expect(computeResult([2, 3, 2, 0, 0, 0, 1, 0]).code[2]).toBe("S");
   });
-  it("Energi seri: bts ≥ 50 → J, selain itu H", () => {
-    // Q5b (H, bts-1) + Q6d (J, bts+1) → bts 0 → 50 → J (Q7/Q8 netral: Q7c, Q8b)
+  it("Energi seri: bts ≥ 52 → J, selain itu H", () => {
     expect(computeResult([0, 0, 0, 0, 1, 3, 2, 1]).code[4]).toBe("J");
-    // Q5a (H, bts-2) + Q6d (J, bts+1) → -1 → 40 → H
     expect(computeResult([0, 0, 0, 0, 0, 3, 2, 1]).code[4]).toBe("H");
   });
-  it("Arah seri: tny ≥ 60 → U, selain itu G", () => {
-    // Q7c (U, tny+2) + Q8b (G) → tny 2 → 70 → U
+  it("Arah seri: tny ≥ 58 → U, selain itu G", () => {
     expect(computeResult([0, 0, 0, 0, 0, 0, 2, 1]).code[6]).toBe("U");
-    // Q7a (G) + Q8d (U, tny+1) → tny 60 → U.
-    // Catatan: dengan tabel ini, seri Arah selalu berakhir U karena tiap pilihan U memberi tny ≥ +1.
-    expect(computeResult([0, 0, 0, 0, 0, 0, 0, 3]).code[6]).toBe("U");
+    expect(computeResult([2, 3, 0, 1, 2, 2, 3, 0]).code[6]).toBe("G");
   });
 });
 

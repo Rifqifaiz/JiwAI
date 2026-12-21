@@ -7,6 +7,8 @@ import { getPlant } from "@/data/plants";
 import { postApi, type ApiResult } from "@/lib/api";
 import { mix, tint } from "@/lib/color";
 import { useGarden } from "@/lib/garden";
+import { useLang } from "@/lib/i18n";
+import { localizePlant } from "@/lib/i18n/enData";
 import { cn } from "@/lib/cn";
 
 export interface CoachSuggestion {
@@ -16,11 +18,18 @@ export interface CoachSuggestion {
   contohKalimat?: string;
 }
 
-const WARN_LABEL: Record<string, string> = {
+const WARN_LABEL_ID: Record<string, string> = {
   toxic_positivity: "Hati-hati toxic positivity",
   menghakimi: "Terdengar menghakimi",
   terlalu_cepat_solusi: "Terlalu cepat ke solusi",
   batas_diri: "Jaga batas dirimu",
+};
+
+const WARN_LABEL_EN: Record<string, string> = {
+  toxic_positivity: "Watch out for toxic positivity",
+  menghakimi: "Sounds a bit judgmental",
+  terlalu_cepat_solusi: "Rushing to solutions too fast",
+  batas_diri: "Mind your healthy boundaries",
 };
 
 /**
@@ -48,9 +57,12 @@ export function PlantCoach({
   externalSuggestion?: CoachSuggestion | null;
   requestSuggestion?: () => Promise<ApiResult<CoachSuggestion>>;
 }) {
+  const { lang, isEn } = useLang();
+  const WARN_LABEL = isEn ? WARN_LABEL_EN : WARN_LABEL_ID;
   const { garden } = useGarden();
   const plantCode = garden?.plantCode ?? "R-T-H-G";
-  const plant = getPlant(plantCode);
+  const rawPlant = getPlant(plantCode);
+  const plant = rawPlant ? localizePlant(rawPlant, lang) : undefined;
   const accent = plant?.aksen ?? "#E9DDB0";
   const deep = mix(accent, "#283618", 0.56);
   const cardBg = mix(accent, "#F9F6F2", 0.87);
@@ -98,6 +110,7 @@ export function PlantCoach({
           topic,
           draft: trimmedDraft || undefined,
           recent: recent.slice(-8),
+          lang,
         });
 
     if (mySeq !== reqSeq.current) return;
@@ -114,7 +127,7 @@ export function PlantCoach({
     }
 
     setFetched({ key: currentKey, data: res.data });
-  }, [disabled, recent, hopCtrl, requestSuggestion, topic, trimmedDraft, onCrisis, currentKey]);
+  }, [disabled, recent, hopCtrl, requestSuggestion, topic, trimmedDraft, lang, onCrisis, currentKey]);
 
   function toggleOpen() {
     if (open) {
@@ -167,7 +180,7 @@ export function PlantCoach({
                     </span>
                   </p>
                   <p className="mt-0.5 text-[10.5px] leading-tight text-ink/65">
-                    Hanya memberi saran · tidak dikirim otomatis
+                    {isEn ? "Suggestions only · never sent automatically" : "Hanya memberi saran · tidak dikirim otomatis"}
                   </p>
                 </div>
               </div>
@@ -176,7 +189,7 @@ export function PlantCoach({
                   type="button"
                   onClick={() => void fetchHelp()}
                   disabled={busy}
-                  aria-label="Minta saran lain"
+                  aria-label={isEn ? "Get another suggestion" : "Minta saran lain"}
                   className="grid size-8 place-items-center rounded-full bg-white/75 text-ink/80 transition-colors hover:bg-white disabled:opacity-50"
                 >
                   <RefreshCw size={14} strokeWidth={1.75} className={cn(busy && "animate-spin")} />
@@ -184,7 +197,7 @@ export function PlantCoach({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Tutup saran tanaman"
+                  aria-label={isEn ? "Close plant suggestions" : "Tutup saran tanaman"}
                   className="grid size-8 place-items-center rounded-full bg-white/75 text-ink/80 transition-colors hover:bg-white"
                 >
                   <X size={15} strokeWidth={1.75} />
@@ -197,17 +210,21 @@ export function PlantCoach({
               {busy ? (
                 <div className="flex items-center gap-2 rounded-[14px] bg-white/70 px-3 py-2.5 text-[12.5px] text-ink/75">
                   <Sparkles size={14} strokeWidth={1.75} style={{ color: deep }} className="shrink-0 animate-pulse" aria-hidden />
-                  <span>Sebentar ya, lagi nyusun saran balasan yang hangat…</span>
+                  <span>
+                    {isEn ? "Thinking of warm reply ideas for you…" : "Sebentar ya, lagi nyusun saran balasan yang hangat…"}
+                  </span>
                 </div>
               ) : failed ? (
                 <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white/75 px-3 py-2.5">
-                  <p className="text-[12px] text-ink/75">Tanaman lagi istirahat sebentar. Coba lagi, ya.</p>
+                  <p className="text-[12px] text-ink/75">
+                    {isEn ? "Your plant is taking a quick breather. Try again." : "Tanaman lagi istirahat sebentar. Coba lagi, ya."}
+                  </p>
                   <button
                     type="button"
                     onClick={() => void fetchHelp()}
                     className="shrink-0 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-paper"
                   >
-                    Coba lagi
+                    {isEn ? "Try again" : "Coba lagi"}
                   </button>
                 </div>
               ) : activeSuggestion ? (
@@ -223,7 +240,7 @@ export function PlantCoach({
                   {options.length > 0 && (
                     <div className="mt-0.5 flex flex-col gap-1.5">
                       <p className="text-[10.5px] font-medium text-ink/60">
-                        Ketuk untuk salin ke kolom chat (bisa diedit dulu):
+                        {isEn ? "Tap one to copy into the reply box (you can edit it first):" : "Ketuk untuk salin ke kolom chat (bisa diedit dulu):"}
                       </p>
                       {options.map((kalimat, i) => (
                         <button
@@ -237,7 +254,7 @@ export function PlantCoach({
                             className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-ink"
                             style={{ backgroundColor: badgeBg }}
                           >
-                            Pakai
+                            {isEn ? "Use" : "Pakai"}
                             <CornerDownLeft size={10} strokeWidth={2} aria-hidden />
                           </span>
                         </button>
@@ -258,7 +275,7 @@ export function PlantCoach({
           onClick={toggleOpen}
           disabled={disabled}
           aria-expanded={open}
-          aria-label="Minta saran jawaban dari tanaman kecil AI"
+          aria-label={isEn ? "Ask mini AI plant for reply suggestions" : "Minta saran jawaban dari tanaman kecil AI"}
           animate={hopCtrl}
           whileTap={{ scale: 0.96 }}
           className={cn(
@@ -270,18 +287,42 @@ export function PlantCoach({
             className="relative grid size-8 shrink-0 place-items-center overflow-visible rounded-full"
             style={{ backgroundColor: badgeBg }}
           >
-            <PlantAvatar code={plantCode} stage={4} px={28} className="plant-idle -translate-y-0.5" title={plant?.nama ?? "Tanaman AI"} />
+            <PlantAvatar code={plantCode} stage={4} px={28} className="plant-idle -translate-y-0.5" title={plant?.nama ?? "AI Plant"} />
             {hasWarning && !open && (
               <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-crisis ring-2 ring-white" />
             )}
           </span>
           <span className="flex flex-col text-left">
             <span className="flex items-center gap-1 text-[12px] font-semibold leading-tight text-ink">
-              {busy ? "Mikir saran…" : open ? "Sembunyikan saran" : trimmedDraft ? "Cek balasanmu" : "Bingung jawab?"}
+              {busy
+                ? isEn
+                  ? "Thinking…"
+                  : "Mikir saran…"
+                : open
+                  ? isEn
+                    ? "Hide tips"
+                    : "Sembunyikan saran"
+                  : trimmedDraft
+                    ? isEn
+                      ? "Check my reply"
+                      : "Cek balasanmu"
+                    : isEn
+                      ? "Not sure what to say?"
+                      : "Bingung jawab?"}
               <Sparkles size={11} strokeWidth={1.8} style={{ color: deep }} aria-hidden />
             </span>
             <span className="text-[10px] leading-tight text-ink/60">
-              {open ? "Hanya saran AI" : activeSuggestion ? "Lihat saran tanaman AI" : "Tanya tanaman AI"}
+              {open
+                ? isEn
+                  ? "AI tips only"
+                  : "Hanya saran AI"
+                : activeSuggestion
+                  ? isEn
+                    ? "View AI plant tips"
+                    : "Lihat saran tanaman AI"
+                  : isEn
+                    ? "Ask mini AI plant"
+                    : "Tanya tanaman AI"}
             </span>
           </span>
         </motion.button>

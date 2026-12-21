@@ -4,6 +4,7 @@ import { Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { fadeUp } from "@/lib/motion";
+import { useLang } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -14,6 +15,7 @@ const KEY = "jiwai:install-hint-ditutup";
 
 /** Ajakan halus "Simpan JiwAI di layar utama" (muncul setelah melihat hasil kuis). */
 export function InstallHint() {
+  const { isEn } = useLang();
   const [evt, setEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [ios, setIos] = useState(false);
   const [show, setShow] = useState(false);
@@ -69,9 +71,17 @@ export function InstallHint() {
             <Smartphone size={18} strokeWidth={1.5} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-ink">Simpan JiwAI di layar utama</p>
+            <p className="text-[14px] font-semibold text-ink">
+              {isEn ? "Add JiwAI to Home Screen" : "Simpan JiwAI di layar utama"}
+            </p>
             <p className="text-label text-ink/75">
-              {ios ? "Ketuk Bagikan, lalu “Tambah ke Layar Utama”." : "Buka lebih cepat, bahkan saat offline."}
+              {ios
+                ? isEn
+                  ? "Tap Share, then “Add to Home Screen”."
+                  : "Ketuk Bagikan, lalu “Tambah ke Layar Utama”."
+                : isEn
+                  ? "Open faster, even offline."
+                  : "Buka lebih cepat, bahkan saat offline."}
             </p>
           </div>
           {!ios && evt && (
@@ -80,10 +90,15 @@ export function InstallHint() {
               onClick={install}
               className="min-h-11 rounded-full bg-ink px-4 text-[13px] font-semibold text-paper"
             >
-              Simpan
+              {isEn ? "Install" : "Simpan"}
             </button>
           )}
-          <button type="button" aria-label="Tutup" onClick={close} className="-mr-2 grid size-11 place-items-center rounded-full text-ink/70 hover:bg-ink/5">
+          <button
+            type="button"
+            aria-label={isEn ? "Close" : "Tutup"}
+            onClick={close}
+            className="-mr-2 grid size-11 place-items-center rounded-full text-ink/70 hover:bg-ink/5"
+          >
             <X size={16} strokeWidth={1.5} />
           </button>
         </motion.div>

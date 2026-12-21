@@ -2,7 +2,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { PlantAvatar, type PracticeMark } from "@/components/plants/PlantAvatar";
-import { STAGE_NAMES, type Stage } from "@/lib/growth";
+import { type Stage } from "@/lib/growth";
+import { useLang } from "@/lib/i18n";
+import { localizeStageName } from "@/lib/i18n/enData";
 import { GrowthStage } from "./GrowthStage";
 
 /**
@@ -28,6 +30,7 @@ export function GrowingPlant({
   /** Tampilkan latar diorama pertumbuhan (tanah → rumput → bukit → cahaya emas). */
   scene?: "hero" | "compact";
 }) {
+  const { lang, isEn } = useLang();
   const prev = useRef<Stage>(from ?? stage);
   const [shown, setShown] = useState<Stage>(from ?? stage);
   const [grew, setGrew] = useState<Stage | null>(null);
@@ -72,7 +75,9 @@ export function GrowingPlant({
               : "mt-2 rounded-full bg-white/70 px-3 py-1 text-[13px] font-medium text-ink shadow-soft"
           }
         >
-          Tanamanmu tumbuh jadi {STAGE_NAMES[grew as Exclude<Stage, 0>]}
+          {isEn
+            ? `Your plant grew into ${localizeStageName(grew as Exclude<Stage, 0>, lang)}`
+            : `Tanamanmu tumbuh jadi ${localizeStageName(grew as Exclude<Stage, 0>, lang)}`}
         </motion.p>
       )}
     </AnimatePresence>

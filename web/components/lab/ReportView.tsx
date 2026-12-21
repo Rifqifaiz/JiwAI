@@ -13,21 +13,35 @@ import { takeGrowthEvent, type GrowthEvent } from "@/lib/garden";
 import { REFRESH_KEY, readRapor, saveProgress, saveRapor, type StoredRapor } from "@/lib/labStore";
 import { downloadBlob, renderPng } from "@/lib/share";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
+import { useLang } from "@/lib/i18n";
+import { localizeScenarioMeta } from "@/lib/i18n/enData";
 import { cn } from "@/lib/cn";
 
-const LABELS: [keyof StoredRapor["rapor"]["indikator"], string][] = [
+const LABELS_ID: [keyof StoredRapor["rapor"]["indikator"], string][] = [
   ["mendengarValidasi", "Mendengar & Validasi"],
   ["hindariMenghakimi", "Hindari Menghakimi"],
   ["beraniBertanya", "Berani Bertanya"],
   ["ketepatanRujukan", "Ketepatan Rujukan"],
 ];
 
+const LABELS_EN: [keyof StoredRapor["rapor"]["indikator"], string][] = [
+  ["mendengarValidasi", "Listening & Validation"],
+  ["hindariMenghakimi", "Non-Judgmental Tone"],
+  ["beraniBertanya", "Courage to Ask"],
+  ["ketepatanRujukan", "Referral Timing"],
+];
+
 /** Rapor dari Agen B + daun latihan baru + sertifikat mikro (hanya bila skor ≥80). */
 export function ReportView({ scenario: fixed, refresh = false }: { scenario?: ScenarioMeta; refresh?: boolean }) {
+  const { lang, isEn } = useLang();
+  const LABELS = isEn ? LABELS_EN : LABELS_ID;
   const [data, setData] = useState<StoredRapor | null | undefined>(undefined);
   const [growth, setGrowth] = useState<GrowthEvent | null>(null);
   const key = refresh ? REFRESH_KEY : fixed!.id;
-  const scenario = fixed ?? (data ? getScenarioMeta(data.scenarioId) : undefined) ?? { id: "sidang-gagal", judul: "Sesi Penyegaran" } as ScenarioMeta;
+  const rawScenario = fixed ?? (data ? getScenarioMeta(data.scenarioId) : undefined);
+  const scenario = rawScenario
+    ? localizeScenarioMeta(rawScenario, lang)
+    : ({ id: "sidang-gagal", judul: isEn ? "Refresh Session" : "Sesi Penyegaran" } as ScenarioMeta);
   const [nama, setNama] = useState("");
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<FailStatus | null>(null);
@@ -87,17 +101,25 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
       <>
         <PageHeader back="/lab" />
         <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
-          <h1 className="text-title text-ink">Belum ada rapor</h1>
-          <p className="mt-2 text-body text-ink/75">{refresh ? "Selesaikan Sesi Penyegaran dulu, ya." : `Selesaikan simulasi “${scenario.judul}” dulu, ya.`}</p>
+          <h1 className="text-title text-ink">{isEn ? "No report yet" : "Belum ada rapor"}</h1>
+          <p className="mt-2 text-body text-ink/75">
+            {refresh
+              ? isEn
+                ? "Complete a Refresh Session first."
+                : "Selesaikan Sesi Penyegaran dulu, ya."
+              : isEn
+                ? `Complete the “${scenario.judul}” simulation first.`
+                : `Selesaikan simulasi “${scenario.judul}” dulu, ya.`}
+          </p>
           <Button href={refresh ? "/lab/penyegaran" : `/lab/${scenario.id}`} className="mt-8">
-            Mulai simulasi
+            {isEn ? "Start simulation" : "Mulai simulasi"}
           </Button>
         </div>
       </>
     );
 
   const r = data.rapor;
-  const tanggal = new Date(data.at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const tanggal = new Date(data.at).toLocaleDateString(isEn ? "en-US" : "id-ID", { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <>
@@ -105,14 +127,24 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
       <FadeIn className="flex flex-col gap-4 px-5 pb-8 pt-4">
         <section className="text-center">
           <p className="text-label text-ink/70">
-            {data.refresh ? "Sesi Penyegaran" : "Rapor"} · {scenario.judul}
+            {data.refresh ? (isEn ? "Refresh Session" : "Sesi Penyegaran") : isEn ? "Report" : "Rapor"} · {scenario.judul}
           </p>
           <p className="mt-3 text-[64px] font-bold leading-none tracking-[-0.04em] text-ink">
             {r.skorTotal}
             <span className="text-[24px] font-semibold text-ink/60">/100</span>
           </p>
           <p className="mt-3 text-body text-ink/75">
-            {data.refresh ? "Terima kasih sudah menyiram tanamanmu." : data.lulus ? "Lulus. Kamu menemani dengan baik." : "Hampir. Coba sekali lagi, ya."}
+            {data.refresh
+              ? isEn
+                ? "Thank you for watering your plant."
+                : "Terima kasih sudah menyiram tanamanmu."
+              : data.lulus
+                ? isEn
+                  ? "Passed. You held space with warmth and care."
+                  : "Lulus. Kamu menemani dengan baik."
+                : isEn
+                  ? "Almost there. Give it one more try!"
+                  : "Hampir. Coba sekali lagi, ya."}
           </p>
         </section>
 
@@ -147,20 +179,20 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
 
         {data.lulus && !data.certId && (
           <Card className="flex flex-col gap-3">
-            <p className="text-[15px] font-semibold text-ink">Terbitkan sertifikat mikro</p>
+            <p className="text-[15px] font-semibold text-ink">{isEn ? "Issue micro-certificate" : "Terbitkan sertifikat mikro"}</p>
             <label htmlFor="nama" className="sr-only">
-              Nama di sertifikat
+              {isEn ? "Name on certificate" : "Nama di sertifikat"}
             </label>
             <input
               id="nama"
               value={nama}
               onChange={(e) => setNama(e.target.value)}
               maxLength={60}
-              placeholder="Nama di sertifikat"
+              placeholder={isEn ? "Name on certificate" : "Nama di sertifikat"}
               className="min-h-12 rounded-full bg-white/75 px-5 text-body text-ink shadow-soft placeholder:text-ink/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
             />
             <Button block disabled={busy || nama.trim().length < 2} onClick={issue}>
-              {busy ? "Menerbitkan…" : "Terbitkan sertifikat"}
+              {busy ? (isEn ? "Issuing…" : "Menerbitkan…") : isEn ? "Issue certificate" : "Terbitkan sertifikat"}
             </Button>
           </Card>
         )}
@@ -169,7 +201,11 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
           <Card tone="cream" className="flex flex-col gap-3">
             <MagicLogin
               redirectPath={refresh ? "/lab/penyegaran/rapor" : `/lab/${scenario.id}/rapor`}
-              note="Ingin jadi Penjaga Sebaya di Co-Pilot Empati? Masuk dengan email agar sertifikat dan kebunmu tersimpan di akunmu."
+              note={
+                isEn
+                  ? "Want to join Empathy Co-Pilot as a Peer Guard? Sign in with email to save your certificate and garden."
+                  : "Ingin jadi Penjaga Sebaya di Co-Pilot Empati? Masuk dengan email agar sertifikat dan kebunmu tersimpan di akunmu."
+              }
             />
           </Card>
         )}
@@ -178,17 +214,17 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
           <>
             <article
               ref={certRef}
-              aria-label="Sertifikat mikro"
+              aria-label={isEn ? "Micro-certificate" : "Sertifikat mikro"}
               className={cn("paper-noise mt-2 rounded-card-lg bg-paper p-5 shadow-lift ring-1 ring-sage/60")}
             >
               <div className="flex items-start justify-between">
                 <Logo size="sm" />
-                <span className="text-label text-ink/70">Sertifikat Mikro P3LP</span>
+                <span className="text-label text-ink/70">{isEn ? "PFA Micro-Certificate" : "Sertifikat Mikro P3LP"}</span>
               </div>
-              <p className="mt-6 text-label text-ink/70">Diberikan kepada</p>
-              <p className="text-subtitle text-ink">{data.certNama ?? "Penjaga Sebaya"}</p>
+              <p className="mt-6 text-label text-ink/70">{isEn ? "Awarded to" : "Diberikan kepada"}</p>
+              <p className="text-subtitle text-ink">{data.certNama ?? (isEn ? "Peer Guard" : "Penjaga Sebaya")}</p>
               <p className="mt-1 text-[14px] text-ink/75">
-                Lulus simulasi “{scenario.judul}” · skor {r.skorTotal}
+                {isEn ? `Passed simulation “${scenario.judul}” · score ${r.skorTotal}` : `Lulus simulasi “${scenario.judul}” · skor ${r.skorTotal}`}
               </p>
               <div className="mt-5 flex items-end justify-between gap-4">
                 <div className="text-label text-ink/75">
@@ -196,25 +232,25 @@ export function ReportView({ scenario: fixed, refresh = false }: { scenario?: Sc
                   <p>{tanggal}</p>
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {qr && <img src={qr} alt="Kode QR verifikasi sertifikat" width={72} height={72} className="rounded-lg bg-white p-1" />}
+                {qr && <img src={qr} alt="QR" width={72} height={72} className="rounded-lg bg-white p-1" />}
               </div>
             </article>
             <Button block size="lg" onClick={download} icon={<Download size={18} strokeWidth={1.5} />}>
-              Unduh Sertifikat
+              {isEn ? "Download Certificate" : "Unduh Sertifikat"}
             </Button>
             {verifyUrl && (
               <Button href={`/verifikasi/${data.certId}`} variant="ghost" block>
-                Lihat halaman verifikasi
+                {isEn ? "View verification page" : "Lihat halaman verifikasi"}
               </Button>
             )}
           </>
         )}
 
         <Button href="/kebun" variant="secondary" block>
-          Lihat Kebunku
+          {isEn ? "View My Garden" : "Lihat Kebunku"}
         </Button>
         <Button href="/lab" variant="ghost" block>
-          Kembali ke daftar skenario
+          {isEn ? "Back to scenario list" : "Kembali ke daftar skenario"}
         </Button>
       </FadeIn>
     </>

@@ -2,6 +2,7 @@
 import { AnimatePresence, motion, useAnimationControls, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { PlantAvatar } from "@/components/plants/PlantAvatar";
+import { useLang } from "@/lib/i18n";
 import type { PlantCode } from "@/lib/types";
 
 /**
@@ -9,7 +10,7 @@ import type { PlantCode } from "@/lib/types";
  * Idle: bergoyang pelan, berkedip, sesekali menyapa. Interaktif: condong mengikuti jari/kursor,
  * tap tanaman = melompat + melambai + hati + sapaan, tap hati = keduanya melompat.
  */
-const LINES = [
+const LINES_ID = [
   "Hai! Udah minum air hari ini?",
   "Aku dengerin kok.",
   "Pelan-pelan aja, ya.",
@@ -20,6 +21,17 @@ const LINES = [
   "Senang kamu mampir!",
 ];
 
+const LINES_EN = [
+  "Hi! Had some water today?",
+  "I'm right here listening.",
+  "Take it nice and slow.",
+  "You're not alone.",
+  "Want to grow together?",
+  "Tell me anytime, I'm here.",
+  "Let's take a gentle breath.",
+  "So glad you stopped by!",
+];
+
 type Side = "kiri" | "kanan";
 const PLANTS: Record<Side, { code: PlantCode; stage: 4 | 5; nama: string }> = {
   kiri: { code: "R-T-J-G", stage: 4, nama: "Lidah Mertua" },
@@ -27,6 +39,7 @@ const PLANTS: Record<Side, { code: PlantCode; stage: 4 | 5; nama: string }> = {
 };
 
 export function IdlePlants() {
+  const { isEn } = useLang();
   const scene = useRef<HTMLDivElement>(null);
   const lean = useMotionValue(0); // -1 … 1
   const leanSoft = useSpring(lean, { stiffness: 60, damping: 14 });
@@ -39,10 +52,14 @@ export function IdlePlants() {
   const idle = useRef(0);
   const n = useRef(0);
 
-  const say = useCallback((side: Side) => {
-    n.current += 1;
-    setBubble({ side, text: LINES[Math.floor(Math.random() * LINES.length)], id: n.current });
-  }, []);
+  const say = useCallback(
+    (side: Side) => {
+      const pool = isEn ? LINES_EN : LINES_ID;
+      n.current += 1;
+      setBubble({ side, text: pool[Math.floor(Math.random() * pool.length)], id: n.current });
+    },
+    [isEn]
+  );
 
   const hop = useCallback(
     (side: Side) => {

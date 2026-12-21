@@ -2,10 +2,12 @@
 import { Mail } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 
 /** Masuk dengan magic link email (khusus penolong). */
 export function MagicLogin({ redirectPath, note }: { redirectPath: string; note?: string }) {
+  const { isEn } = useLang();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "off">("idle");
 
@@ -23,7 +25,9 @@ export function MagicLogin({ redirectPath, note }: { redirectPath: string; note?
   if (state === "sent")
     return (
       <p role="status" className="rounded-card bg-white/60 p-4 text-center text-[14px] text-ink">
-        Tautan masuk sudah dikirim ke {email}. Buka dari perangkat ini, ya.
+        {isEn
+          ? `A sign-in link has been sent to ${email}. Open it on this device.`
+          : `Tautan masuk sudah dikirim ke ${email}. Buka dari perangkat ini, ya.`}
       </p>
     );
 
@@ -45,14 +49,28 @@ export function MagicLogin({ redirectPath, note }: { redirectPath: string; note?
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="email@kampus.ac.id"
+        placeholder={isEn ? "you@university.edu" : "email@kampus.ac.id"}
         className="min-h-12 rounded-full bg-white/75 px-5 text-body text-ink shadow-soft placeholder:text-ink/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
       />
       <Button type="submit" block disabled={state === "sending"} icon={<Mail size={18} strokeWidth={1.5} />}>
-        {state === "sending" ? "Mengirim…" : "Kirim tautan masuk"}
+        {state === "sending"
+          ? isEn
+            ? "Sending…"
+            : "Mengirim…"
+          : isEn
+            ? "Send magic sign-in link"
+            : "Kirim tautan masuk"}
       </Button>
-      {state === "error" && <p className="text-center text-label text-ink/75">Belum berhasil. Coba sekali lagi, ya.</p>}
-      {state === "off" && <p className="text-center text-label text-ink/75">Login belum aktif di server ini. Coba akun demo dulu, ya.</p>}
+      {state === "error" && (
+        <p className="text-center text-label text-ink/75">
+          {isEn ? "That didn't go through. Please try again." : "Belum berhasil. Coba sekali lagi, ya."}
+        </p>
+      )}
+      {state === "off" && (
+        <p className="text-center text-label text-ink/75">
+          {isEn ? "Sign-in isn't enabled on this server yet. Feel free to explore without an account." : "Login belum aktif di server ini. Coba mulai tanpa akun dulu, ya."}
+        </p>
+      )}
     </form>
   );
 }

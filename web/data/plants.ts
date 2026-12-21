@@ -224,20 +224,44 @@ export const plantMap = Object.fromEntries(plants.map((c) => [c.code, c])) as Re
 export const getPlant = (code: string): Plant | undefined =>
   plantMap[code.toUpperCase() as PlantCode];
 
-/** Arti huruf kode, untuk tooltip di halaman hasil. */
+/** Arti huruf kode berdasarkan konstruk literatur dukungan sebaya. */
 export const codeLegend = [
   { sumbu: "Fokus", huruf: { R: "Rasa", L: "Langkah" } },
   { sumbu: "Tempo", huruf: { T: "Tenang", S: "Sigap" } },
-  { sumbu: "Energi", huruf: { H: "Hanyut", J: "Jaga" } },
+  { sumbu: "Regulasi", huruf: { H: "Hanyut", J: "Jaga" } },
   { sumbu: "Arah", huruf: { G: "Rangkul", U: "Rujuk" } },
 ] as const;
 
-/** Enam dimensi radar "Kekuatanmu" (urutan searah jarum jam dari atas). */
+/** Enam dimensi kompetensi pendamping sebaya (searah jarum jam dari puncak radar). */
 export const dimensions = [
-  { key: "dgr", label: "Mendengar" },
-  { key: "val", label: "Validasi Rasa" },
-  { key: "sol", label: "Arah Solusi" },
-  { key: "ten", label: "Ketenangan" },
-  { key: "bts", label: "Batas Diri" },
-  { key: "tny", label: "Berani Bertanya" },
+  { key: "dgr", label: "Mendengar Aktif", short: "Dengar", construct: "Active-Empathic Listening", ref: "Weger dkk., 2014" },
+  { key: "val", label: "Validasi Emosi", short: "Validasi", construct: "Empathic Validation", ref: "Rogers, 1957; Linehan, 1997" },
+  { key: "sol", label: "Bantuan Terarah", short: "Solusi", construct: "Instrumental Support", ref: "Cutrona & Suhr, 1992" },
+  { key: "ten", label: "Regulasi Tenang", short: "Tenang", construct: "Affective Co-Regulation", ref: "Gross, 2015" },
+  { key: "bts", label: "Batas Diri", short: "Batas", construct: "Self-Other Distinction", ref: "Decety & Jackson, 2004" },
+  { key: "tny", label: "Kepekaan Rujuk", short: "Rujuk", construct: "PFA Link & QPR", ref: "WHO, 2011; Quinnett, 1995" },
+] as const;
+
+/** Ringkasan 4 landasan literatur psikologi untuk halaman hasil. */
+export const psychLiterature = [
+  {
+    judul: "Psychological First Aid (Look–Listen–Link)",
+    sumber: "WHO, War Trauma Foundation & World Vision (2011)",
+    ringkas: "Mengamati situasi dengan tenang, menyimak aktif tanpa memaksa, lalu menghubungkan teman ke bantuan profesional yang tepat.",
+  },
+  {
+    judul: "Empati Afektif & Dukungan Sosial",
+    sumber: "Davis (1983, IRI) · Cutrona & Suhr (1992)",
+    ringkas: "Memetakan kecenderungan fokus pendampingan antara kehangatan emosional (Rasa) dan pemecahan masalah terstruktur (Langkah).",
+  },
+  {
+    judul: "Active-Empathic Listening & Penerimaan",
+    sumber: "Rogers (1957) · Weger, Castle Bell, Minei & Robinson (2014)",
+    ringkas: "Kualitas hadir penuh, validasi perasaan tanpa menghakimi, serta kesabaran menampung jeda hening teman.",
+  },
+  {
+    judul: "Diferensiasi Diri & Pencegahan Kelelahan Empati",
+    sumber: "Decety & Jackson (2004) · Figley (1995) · Quinnett (1995, QPR)",
+    ringkas: "Kemampuan peduli tanpa larut dalam empathic distress, menjaga batas peran sebaya, dan peka menanyakan tanda krisis.",
+  },
 ] as const;

@@ -1,15 +1,22 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useLang } from "@/lib/i18n";
 
 /**
  * Siklus napas tenang 10 detik:
  * 0–4s Tarik napas → 4–6s Tahan sebentar → 6–10s Lepaskan pelan.
  */
-const PHASES = [
+const PHASES_ID = [
   { key: "inhale", label: "Tarik napas", hint: "lewat hidung", duration: 4000, scale: 1.13, outerRotate: 22, innerRotate: -16 },
   { key: "hold", label: "Tahan", hint: "rasakan tenang", duration: 2000, scale: 1.15, outerRotate: 26, innerRotate: -20 },
   { key: "exhale", label: "Lepaskan", hint: "pelan-pelan", duration: 4000, scale: 0.87, outerRotate: 0, innerRotate: 0 },
+] as const;
+
+const PHASES_EN = [
+  { key: "inhale", label: "Breathe in", hint: "slowly & gently", duration: 4000, scale: 1.13, outerRotate: 22, innerRotate: -16 },
+  { key: "hold", label: "Hold", hint: "feel the calm", duration: 2000, scale: 1.15, outerRotate: 26, innerRotate: -20 },
+  { key: "exhale", label: "Breathe out", hint: "softly & slowly", duration: 4000, scale: 0.87, outerRotate: 0, innerRotate: 0 },
 ] as const;
 
 const MOTES = [
@@ -26,17 +33,19 @@ const MOTES = [
  * riak air halus, cahaya embun, dan penanda fase napas langsung di tengah.
  */
 export function BreathingSanctuary() {
+  const { isEn } = useLang();
+  const phases = isEn ? PHASES_EN : PHASES_ID;
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [ripples, setRipples] = useState<number[]>([]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
-      setPhaseIdx((i) => (i + 1) % PHASES.length);
-    }, PHASES[phaseIdx].duration);
+      setPhaseIdx((i) => (i + 1) % phases.length);
+    }, phases[phaseIdx].duration);
     return () => window.clearTimeout(t);
-  }, [phaseIdx]);
+  }, [phaseIdx, phases]);
 
-  const phase = PHASES[phaseIdx];
+  const phase = phases[phaseIdx];
   const transitionSec = phase.duration / 1000;
 
   function triggerRipple() {

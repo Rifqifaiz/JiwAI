@@ -10,6 +10,8 @@ import { Button, Card, Chip, SoftNotice } from "@/components/ui";
 import { CERITA_TOPICS, DEMO_KEY_PREFIX, SEEKER_KEY_STORAGE, type CeritaTopic } from "@/data/cerita";
 import { getApi, postApi, type FailStatus } from "@/lib/api";
 import { useGarden } from "@/lib/garden";
+import { useLang } from "@/lib/i18n";
+import { localizeCeritaTopic } from "@/lib/i18n/enData";
 import { fadeUp } from "@/lib/motion";
 import { piketConfig, piketLabel } from "@/lib/piket";
 
@@ -23,6 +25,7 @@ interface Status {
 /** Lobi Co-Pilot Empati: buka 24 jam (mode prototipe) + jalur curhat & coba jadi penolong. */
 export function CeritaLobby() {
   const router = useRouter();
+  const { lang, isEn } = useLang();
   const { garden } = useGarden();
   const [status, setStatus] = useState<Status>(() => {
     const cfg = piketConfig();
@@ -55,7 +58,6 @@ export function CeritaLobby() {
     if (!topic) return;
     setFail(null);
 
-    // Mode prototipe (tanpa Supabase): langsung buka ruang chat simulasi Co-Pilot Empati
     if (!status.configured) {
       sessionStorage.setItem(SEEKER_KEY_STORAGE, `${DEMO_KEY_PREFIX}${topic}`);
       router.push("/cerita/sesi");
@@ -76,16 +78,23 @@ export function CeritaLobby() {
 
   const open = status.open;
   const plantCode = garden?.plantCode ?? "R-T-H-G";
+  const statusLabel = isEn
+    ? status.label.includes("24")
+      ? "Open 24/7 · Prototype"
+      : status.label
+    : status.label;
 
   return (
     <>
       <PageHeader />
       <div className="flex flex-1 flex-col px-5 pb-8">
         <section className="pt-6 pb-6">
-          <p className="text-label text-ink/70">Ruang Cerita</p>
-          <h1 className="mt-1 text-title text-ink">Co-Pilot Empati</h1>
+          <p className="text-label text-ink/70">{isEn ? "Story Space" : "Ruang Cerita"}</p>
+          <h1 className="mt-1 text-title text-ink">{isEn ? "Empathy Co-Pilot" : "Co-Pilot Empati"}</h1>
           <p className="mt-2 text-body text-ink/75">
-            Coba langsung curhat anonim atau berperan jadi Penjaga Sebaya dengan bantuan tanaman kecil AI.
+            {isEn
+              ? "Try anonymous peer sharing or step in as a Peer Guard assisted by your mini AI plant."
+              : "Coba langsung curhat anonim atau berperan jadi Penjaga Sebaya dengan bantuan tanaman kecil AI."}
           </p>
         </section>
 
@@ -98,24 +107,32 @@ export function CeritaLobby() {
                   <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-sage ring-2 ring-paper" />
                 </span>
                 <div>
-                  <p className="text-[15px] font-semibold text-ink">Buka seharian penuh</p>
+                  <p className="text-[15px] font-semibold text-ink">{isEn ? "Open all day" : "Buka seharian penuh"}</p>
                   <p className="text-label text-ink/70">
-                    {status.label} ·{" "}
+                    {statusLabel} ·{" "}
                     {status.configured
                       ? status.helpersOnline > 0
-                        ? `${status.helpersOnline} penjaga siap`
-                        : "penjaga segera bergabung"
-                      : "siap dicoba kapan saja"}
+                        ? isEn
+                          ? `${status.helpersOnline} peer guards ready`
+                          : `${status.helpersOnline} penjaga siap`
+                        : isEn
+                          ? "a peer guard will join shortly"
+                          : "penjaga segera bergabung"
+                      : isEn
+                        ? "ready to try anytime"
+                        : "siap dicoba kapan saja"}
                   </p>
                 </div>
               </Card>
 
               <div>
-                <p className="mb-3 text-[15px] font-semibold text-ink">Mau ngobrol soal apa?</p>
+                <p className="mb-3 text-[15px] font-semibold text-ink">
+                  {isEn ? "What would you like to talk about?" : "Mau ngobrol soal apa?"}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {CERITA_TOPICS.map((t) => (
                     <Chip key={t} as="button" active={topic === t} onClick={() => setTopic(t)}>
-                      {t}
+                      {localizeCeritaTopic(t, lang)}
                     </Chip>
                   ))}
                 </div>
@@ -124,10 +141,12 @@ export function CeritaLobby() {
               {fail && <SoftNotice status={fail} onRetry={start} />}
 
               <Button size="lg" block disabled={!topic || busy} onClick={start}>
-                {busy ? "Menyiapkan…" : "Mulai ngobrol"}
+                {busy ? (isEn ? "Preparing…" : "Menyiapkan…") : isEn ? "Start chatting" : "Mulai ngobrol"}
               </Button>
               <p className="-mt-2 text-center text-label text-ink/70">
-                Identitasmu tidak ditampilkan. Isi obrolan tidak disimpan.
+                {isEn
+                  ? "Your identity stays private. Chat messages are never stored."
+                  : "Identitasmu tidak ditampilkan. Isi obrolan tidak disimpan."}
               </p>
 
               {/* Jalur langsung untuk mencoba peran Penjaga Sebaya + Tanaman Kecil AI */}
@@ -136,15 +155,17 @@ export function CeritaLobby() {
                 className="glass mt-2 flex items-center gap-3.5 rounded-card border border-white/80 p-4 shadow-soft transition-all duration-200 ease-calm hover:bg-white/75 active:scale-[0.98]"
               >
                 <span className="grid size-12 shrink-0 place-items-center rounded-full bg-sage/30">
-                  <PlantAvatar code={plantCode} stage={4} px={38} className="plant-idle -translate-y-0.5" title="Tanaman AI Co-Pilot" />
+                  <PlantAvatar code={plantCode} stage={4} px={38} className="plant-idle -translate-y-0.5" title="AI Co-Pilot Plant" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
-                    <span>Coba jadi Penjaga Sebaya</span>
+                    <span>{isEn ? "Try being a Peer Guard" : "Coba jadi Penjaga Sebaya"}</span>
                     <Sparkles size={13} strokeWidth={1.75} className="text-ink/70" aria-hidden />
                   </p>
                   <p className="mt-0.5 text-[12.5px] leading-snug text-ink/75">
-                    Jawab curhatan teman dengan bantuan saran dari tanaman kecil AI.
+                    {isEn
+                      ? "Reply to a friend's story with gentle AI suggestions from your mini plant."
+                      : "Jawab curhatan teman dengan bantuan saran dari tanaman kecil AI."}
                   </p>
                 </div>
                 <ArrowRight size={18} strokeWidth={1.75} className="shrink-0 text-ink/60" aria-hidden />
@@ -156,17 +177,20 @@ export function CeritaLobby() {
                 <span className="grid size-14 place-items-center rounded-full bg-white/70">
                   <Moon size={24} strokeWidth={1.5} aria-hidden />
                 </span>
-                <p className="text-subtitle text-ink">Ruang cerita sedang tutup</p>
-                <p className="text-body text-ink/75">Buka pukul {status.label}.</p>
+                <p className="text-subtitle text-ink">{isEn ? "Story space is closed" : "Ruang cerita sedang tutup"}</p>
+                <p className="text-body text-ink/75">
+                  {isEn ? `Open during ${statusLabel}.` : `Buka pukul ${statusLabel}.`}
+                </p>
               </Card>
               <Button href="/reda" variant="secondary" size="lg" block icon={<Leaf size={18} strokeWidth={1.5} />}>
-                Tenangkan diri di Ruang Reda
+                {isEn ? "Unwind in Calm Space" : "Tenangkan diri di Ruang Reda"}
               </Button>
               <Link
                 href="/cerita/penolong"
                 className="mt-4 inline-flex min-h-11 items-center justify-center gap-1.5 text-label text-ink/70 underline-offset-2 hover:underline"
               >
-                <HeartHandshake size={14} strokeWidth={1.5} aria-hidden /> Masuk sebagai Penjaga Sebaya
+                <HeartHandshake size={14} strokeWidth={1.5} aria-hidden />{" "}
+                {isEn ? "Enter as a Peer Guard" : "Masuk sebagai Penjaga Sebaya"}
               </Link>
             </motion.div>
           )}

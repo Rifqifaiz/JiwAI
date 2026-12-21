@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { PlantAvatar } from "@/components/plants/PlantAvatar";
 import { plants } from "@/data/plants";
 import { tint } from "@/lib/color";
+import { useLang } from "@/lib/i18n";
+import { localizePlant } from "@/lib/i18n/enData";
 import { PlantDetailSheet } from "./PlantDetailSheet";
 
 /**
@@ -11,6 +13,7 @@ import { PlantDetailSheet } from "./PlantDetailSheet";
  * Bisa digeser horizontal atau dibuka semua dalam grid 4×4; ketuk satu tanaman untuk melihat detailnya.
  */
 export function PlantStrip() {
+  const { lang, isEn } = useLang();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -24,16 +27,19 @@ export function PlantStrip() {
     []
   );
 
-  const activePlant = activeIndex === null ? null : plants[activeIndex];
+  const localized = plants.map((p) => localizePlant(p, lang));
+  const activePlant = activeIndex === null ? null : localized[activeIndex];
 
   return (
     <>
       <div className="mb-3 flex items-end justify-between gap-2">
         <div>
           <h2 id="karakter" className="text-subtitle text-ink">
-            Kamu yang mana?
+            {isEn ? "Which one are you?" : "Kamu yang mana?"}
           </h2>
-          <p className="mt-0.5 text-label text-ink/65">Ketuk satu tanaman untuk kenalan.</p>
+          <p className="mt-0.5 text-label text-ink/65">
+            {isEn ? "Tap a plant to meet them." : "Ketuk satu tanaman untuk kenalan."}
+          </p>
         </div>
         <button
           type="button"
@@ -44,25 +50,25 @@ export function PlantStrip() {
           {expanded ? (
             <>
               <Rows3 size={13.5} strokeWidth={1.75} aria-hidden />
-              Ringkas
+              {isEn ? "Compact" : "Ringkas"}
             </>
           ) : (
             <>
               <LayoutGrid size={13.5} strokeWidth={1.75} aria-hidden />
-              16 tanaman
+              {isEn ? "16 plants" : "16 tanaman"}
             </>
           )}
         </button>
       </div>
 
       {expanded ? (
-        <ul className="grid grid-cols-4 gap-2" aria-label="16 tanaman Gaya Menolong">
-          {plants.map((p, i) => (
+        <ul className="grid grid-cols-4 gap-2" aria-label={isEn ? "16 Helping Style plants" : "16 tanaman Gaya Menolong"}>
+          {localized.map((p, i) => (
             <li key={p.code}>
               <button
                 type="button"
                 onClick={() => setActiveIndex(i)}
-                aria-label={`Lihat detail ${p.nama}, ${p.julukan}`}
+                aria-label={isEn ? `View ${p.nama}, ${p.julukan}` : `Lihat detail ${p.nama}, ${p.julukan}`}
                 style={{
                   background: `linear-gradient(180deg, rgba(255,255,255,0.72) 0%, ${tint(p.aksen, 0.78)} 100%)`,
                 }}
@@ -80,14 +86,14 @@ export function PlantStrip() {
         <div
           className="no-scrollbar -mx-5 flex snap-x items-stretch gap-2.5 overflow-x-auto px-5 py-1.5"
           role="list"
-          aria-label="16 tanaman Gaya Menolong"
+          aria-label={isEn ? "16 Helping Style plants" : "16 tanaman Gaya Menolong"}
         >
-          {plants.map((p, i) => (
+          {localized.map((p, i) => (
             <div key={p.code} role="listitem" className="shrink-0 snap-start">
               <button
                 type="button"
                 onClick={() => setActiveIndex(i)}
-                aria-label={`Lihat detail ${p.nama}, ${p.julukan}`}
+                aria-label={isEn ? `View ${p.nama}, ${p.julukan}` : `Lihat detail ${p.nama}, ${p.julukan}`}
                 style={{
                   background: `linear-gradient(180deg, rgba(255,255,255,0.72) 0%, ${tint(p.aksen, 0.78)} 100%)`,
                 }}

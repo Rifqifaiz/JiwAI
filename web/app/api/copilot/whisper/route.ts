@@ -4,7 +4,7 @@
  * Mendukung draf kosong (ketika penolong bingung harus menjawab apa).
  */
 import { z } from "zod";
-import { WHISPER_SYSTEM } from "@/lib/prompts/whisper";
+import { whisperSystem } from "@/lib/prompts/whisper";
 import { AiError, aiConfigured, aiJSON } from "@/lib/server/claude";
 import { readKey } from "@/lib/server/copilot";
 import { guardText } from "@/lib/server/guard";
@@ -16,6 +16,7 @@ const Body = z.object({
   key: z.string(),
   draft: z.string().trim().max(800).optional(),
   recent: z.array(z.object({ from: z.enum(["seeker", "helper"]), text: z.string().max(1000) })).max(8),
+  lang: z.enum(["id", "en"]).optional(),
 });
 
 const Out = z.object({
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
 
   try {
     const out = await aiJSON(Out, {
-      system: WHISPER_SYSTEM,
+      system: whisperSystem(body.lang ?? "id"),
       messages: [{ role: "user", content: `Pesan terakhir:\n${convo || "(belum ada)"}\n\n${draftLine}` }],
       effort: "low",
       maxTokens: 2500,

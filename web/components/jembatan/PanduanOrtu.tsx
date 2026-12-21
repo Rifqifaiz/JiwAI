@@ -1,16 +1,23 @@
+"use client";
 import { Ear, HeartHandshake, Scale } from "lucide-react";
 import { Card } from "@/components/ui";
-import { panduanOrangTua } from "@/data/features";
+import { useLang } from "@/lib/i18n";
+import { localizePanduanOrtu } from "@/lib/i18n/enData";
 
 const icons = [Ear, Scale, HeartHandshake];
 
 /** "3 Panduan Respon Bijak" untuk orang tua. */
 export function PanduanOrtu() {
+  const { lang, isEn } = useLang();
+  const guides = localizePanduanOrtu(lang);
+
   return (
     <Card tone="sage" className="flex flex-col gap-4">
-      <p className="text-[15px] font-semibold text-ink">3 Panduan Respon Bijak</p>
+      <p className="text-[15px] font-semibold text-ink">
+        {isEn ? "3 Gentle Response Guides for Parents" : "3 Panduan Respon Bijak"}
+      </p>
       <ol className="flex flex-col gap-3">
-        {panduanOrangTua.map((p, i) => {
+        {guides.map((p, i) => {
           const Icon = icons[i];
           return (
             <li key={p.judul} className="flex gap-3">

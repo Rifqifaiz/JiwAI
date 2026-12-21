@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { JEMBATAN_SYSTEM } from "@/lib/prompts/jembatan";
+import { jembatanSystem } from "@/lib/prompts/jembatan";
 import { AiError, aiConfigured, aiJSON } from "@/lib/server/claude";
 import { guardText } from "@/lib/server/guard";
 import { aiError, badRequest, crisis, limited, ok, readBody, unavailable, unverified } from "@/lib/server/http";
 import { rateLimit } from "@/lib/server/rateLimit";
 
-const Body = z.object({ teks: z.string().trim().min(3).max(1500) });
+const Body = z.object({ teks: z.string().trim().min(3).max(1500), lang: z.enum(["id", "en"]).optional() });
 const Out = z.object({ pesan: z.string().min(10).max(900) });
 
 export const maxDuration = 30;
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   try {
     const out = await aiJSON(Out, {
-      system: JEMBATAN_SYSTEM,
+      system: jembatanSystem(body.lang ?? "id"),
       messages: [{ role: "user", content: `Tulisan mentah pengguna:\n"""${body.teks}"""` }],
       effort: "low",
       maxTokens: 4000,

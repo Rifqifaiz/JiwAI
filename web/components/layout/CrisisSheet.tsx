@@ -1,15 +1,21 @@
 "use client";
 import { ChevronRight, Phone, School } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
-import { kontakKrisis } from "@/data/features";
+import { useLang } from "@/lib/i18n";
+import { localizeKontakKrisis } from "@/lib/i18n/enData";
 
 export function CrisisSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { lang, isEn } = useLang();
+  const contacts = localizeKontakKrisis(lang);
+
   return (
-    <Sheet open={open} onClose={onClose} title="Kartu Krisis">
-      <h2 className="text-title text-ink">Kamu nggak sendirian.</h2>
-      <p className="mt-2 text-body text-ink/70">Hubungi bantuan sekarang. Satu sentuhan saja.</p>
+    <Sheet open={open} onClose={onClose} title={isEn ? "Crisis Card" : "Kartu Krisis"}>
+      <h2 className="text-title text-ink">{isEn ? "You are not alone." : "Kamu nggak sendirian."}</h2>
+      <p className="mt-2 text-body text-ink/70">
+        {isEn ? "Reach out for support right now. Just one tap." : "Hubungi bantuan sekarang. Satu sentuhan saja."}
+      </p>
       <ul className="mt-6 flex flex-col gap-3">
-        {kontakKrisis.map((k, i) => {
+        {contacts.map((k, i) => {
           const Icon = i === 3 ? School : Phone;
           return (
             <li key={k.nama}>
@@ -30,7 +36,9 @@ export function CrisisSheet({ open, onClose }: { open: boolean; onClose: () => v
           );
         })}
       </ul>
-      <p className="mt-5 text-center text-label text-ink/70">Gratis dan rahasia. Kamu boleh menelepon kapan saja.</p>
+      <p className="mt-5 text-center text-label text-ink/70">
+        {isEn ? "Free and confidential. You can call anytime." : "Gratis dan rahasia. Kamu boleh menelepon kapan saja."}
+      </p>
     </Sheet>
   );
 }

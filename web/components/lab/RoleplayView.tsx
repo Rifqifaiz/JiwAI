@@ -9,6 +9,8 @@ import { LAB_MAX_TURNS, LAB_MIN_TURNS, LAB_REFRESH_TURNS, type ScenarioMeta } fr
 import { postApi, streamApi, type FailStatus } from "@/lib/api";
 import { detectCrisis } from "@/lib/crisisRadar";
 import { recordLeaf } from "@/lib/garden";
+import { useLang } from "@/lib/i18n";
+import { localizeScenarioMeta } from "@/lib/i18n/enData";
 import { clearRefreshPick } from "./RefreshSession";
 import type { PracticeLeaf } from "@/lib/growth";
 import { REFRESH_KEY, readSession, saveProgress, saveRapor, saveSession, type StoredRapor } from "@/lib/labStore";
@@ -24,7 +26,9 @@ const mid = () => `l${Date.now()}${++seq}`;
  * Sesi Penyegaran (`refresh`): skenario acak, 6 putaran, menyiram tanaman yang istirahat.
  * Setiap rapor menumbuhkan satu daun latihan di Kebunku.
  */
-export function RoleplayView({ scenario, refresh = false }: { scenario: ScenarioMeta; refresh?: boolean }) {
+export function RoleplayView({ scenario: rawScenario, refresh = false }: { scenario: ScenarioMeta; refresh?: boolean }) {
+  const { lang, isEn } = useLang();
+  const scenario = localizeScenarioMeta(rawScenario, lang);
   const sessionKey = refresh ? REFRESH_KEY : scenario.id;
   const maxTurns = refresh ? LAB_REFRESH_TURNS : LAB_MAX_TURNS;
   const router = useRouter();
@@ -39,15 +43,17 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
 
   const putaran = messages.filter((m) => m.from === "me").length;
 
-  // lanjutkan sesi yang belum selesai di tab ini
+  // lanjutkan sesi yang belum selesai di tab ini (atau sinkronkan pembuka dengan bahasa aktif)
   useEffect(() => {
     const s = readSession(sessionKey);
     if (s) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- baca penyimpanan browser setelah hidrasi
       setToken(s.token);
       setMessages(s.messages);
+    } else {
+      setMessages([{ id: "p0", from: "them", text: scenario.pembuka }]);
     }
-  }, [sessionKey]);
+  }, [sessionKey, scenario.pembuka]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -73,8 +79,10 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
     setBusy("chat");
     setFail(null);
     const replyId = mid();
-    const res = await streamApi("/api/lab/chat", { scenarioId: scenario.id, state: token, message: text, ...(refresh && !token ? { refresh: true } : {}) }, (shown) =>
-      setMessages([...history, { id: replyId, from: "them", text: shown }])
+    const res = await streamApi(
+      "/api/lab/chat",
+      { scenarioId: scenario.id, state: token, message: text, lang, ...(refresh && !token ? { refresh: true } : {}) },
+      (shown) => setMessages([...history, { id: replyId, from: "them", text: shown }])
     );
     setBusy(null);
     if (!res.ok) {
@@ -95,7 +103,7 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
     if (!t || busy === "eval") return;
     setBusy("eval");
     setFail(null);
-    const res = await postApi<Omit<StoredRapor, "at"> & { leaf?: PracticeLeaf }>("/api/lab/evaluate", { state: t });
+    const res = await postApi<Omit<StoredRapor, "at"> & { leaf?: PracticeLeaf }>("/api/lab/evaluate", { state: t, lang });
     setBusy(null);
     if (!res.ok) return setFail(res.status);
     const { leaf, ...rapor } = res.data;
@@ -120,10 +128,11 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold text-ink">{scenario.persona}</p>
             <p className="inline-flex items-center gap-1 text-label text-ink/70">
-              <Bot size={12} strokeWidth={1.5} aria-hidden /> Simulasi AI · bukan orang sungguhan
+              <Bot size={12} strokeWidth={1.5} aria-hidden />{" "}
+              {isEn ? "AI simulation · not a real person" : "Simulasi AI · bukan orang sungguhan"}
             </p>
           </div>
-          <span className="rounded-full bg-white/70 px-3 py-1 text-label tabular-nums text-ink" aria-label={`Putaran ${putaran} dari ${maxTurns}`}>
+          <span className="rounded-full bg-white/70 px-3 py-1 text-label tabular-nums text-ink" aria-label={isEn ? `Turn ${putaran} of ${maxTurns}` : `Putaran ${putaran} dari ${maxTurns}`}>
             {putaran}/{maxTurns}
           </span>
         </div>
@@ -131,14 +140,22 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
 
       <div className="flex-1 px-5 py-4">
         {refresh && (
-          <p className="mx-auto mb-2 w-fit rounded-full bg-sage/40 px-3 py-1 text-label font-medium text-ink">Sesi Penyegaran · {LAB_REFRESH_TURNS} putaran</p>
+          <p className="mx-auto mb-2 w-fit rounded-full bg-sage/40 px-3 py-1 text-label font-medium text-ink">
+            {isEn ? `Refresh Session · ${LAB_REFRESH_TURNS} turns` : `Sesi Penyegaran · ${LAB_REFRESH_TURNS} putaran`}
+          </p>
         )}
         <p className="mx-auto mb-5 max-w-[30ch] text-center text-label text-ink/70">{scenario.ringkas}</p>
         <ChatList messages={messages} />
         {busy === "chat" && messages[messages.length - 1]?.from === "me" && (
-          <p className="mt-3 text-label text-ink/70">{scenario.persona.split(",")[0]} sedang mengetik…</p>
+          <p className="mt-3 text-label text-ink/70">
+            {scenario.persona.split(",")[0]} {isEn ? "is typing…" : "sedang mengetik…"}
+          </p>
         )}
-        {busy === "eval" && <p className="mt-6 text-center text-body text-ink/75">Menyusun rapormu…</p>}
+        {busy === "eval" && (
+          <p className="mt-6 text-center text-body text-ink/75">
+            {isEn ? "Preparing your empathy report…" : "Menyusun rapormu…"}
+          </p>
+        )}
         {fail && (
           <div className="mt-5">
             <SoftNotice status={fail} onRetry={putaran >= maxTurns ? () => evaluate() : undefined} />
@@ -147,12 +164,14 @@ export function RoleplayView({ scenario, refresh = false }: { scenario: Scenario
         <div className="mt-6 flex justify-center">
           {canFinish ? (
             <Button onClick={() => evaluate()} variant="soft" size="sm">
-              Selesai & lihat rapor
+              {isEn ? "Finish & view report" : "Selesai & lihat rapor"}
             </Button>
           ) : (
             !locked &&
             putaran < LAB_MIN_TURNS && (
-              <p className="text-label text-ink/70">Rapor tersedia setelah {LAB_MIN_TURNS} putaran.</p>
+              <p className="text-label text-ink/70">
+                {isEn ? `Report unlocks after ${LAB_MIN_TURNS} turns.` : `Rapor tersedia setelah ${LAB_MIN_TURNS} putaran.`}
+              </p>
             )
           )}
         </div>

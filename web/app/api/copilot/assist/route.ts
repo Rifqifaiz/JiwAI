@@ -3,7 +3,7 @@
  * AI HANYA memberi saran balasan di layar penolong — tidak pernah mengirim pesan ke lawan bicara.
  */
 import { z } from "zod";
-import { WHISPER_SYSTEM } from "@/lib/prompts/whisper";
+import { whisperSystem } from "@/lib/prompts/whisper";
 import { AiError, aiConfigured, aiJSON } from "@/lib/server/claude";
 import { guardText } from "@/lib/server/guard";
 import { aiError, badRequest, crisis, limited, ok, readBody, unavailable, unverified } from "@/lib/server/http";
@@ -16,6 +16,7 @@ const Body = z.object({
     .array(z.object({ from: z.enum(["seeker", "helper"]), text: z.string().trim().min(1).max(1000) }))
     .min(1)
     .max(8),
+  lang: z.enum(["id", "en"]).optional(),
 });
 
 const Out = z.object({
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
 
   try {
     const out = await aiJSON(Out, {
-      system: WHISPER_SYSTEM,
+      system: whisperSystem(body.lang ?? "id"),
       messages: [{ role: "user", content: `${topicLine}Pesan terakhir:\n${convo}\n\n${draftLine}` }],
       effort: "low",
       maxTokens: 2500,

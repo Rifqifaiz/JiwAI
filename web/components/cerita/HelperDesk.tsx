@@ -10,6 +10,8 @@ import { CERITA_TOPICS, type CeritaTopic } from "@/data/cerita";
 import { apiUrl, getApi, postApi, type FailStatus } from "@/lib/api";
 import { fadeUp } from "@/lib/motion";
 import { pullGarden, syncGarden, useGarden } from "@/lib/garden";
+import { useLang } from "@/lib/i18n";
+import { localizeCeritaTopic } from "@/lib/i18n/enData";
 import { piketLabel } from "@/lib/piket";
 import { accessToken, supabaseBrowser } from "@/lib/supabaseClient";
 import { ChatRoom, type EndReason } from "./ChatRoom";
@@ -44,6 +46,7 @@ type View =
  * - Mode Prototipe (tanpa Supabase): terbuka 24 jam langsung dicoba menjawab curhatan dengan bantuan Tanaman Kecil AI.
  */
 export function HelperDesk() {
+  const { lang, isEn } = useLang();
   const { garden } = useGarden();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [onDuty, setOnDuty] = useState(false);
@@ -157,43 +160,53 @@ export function HelperDesk() {
       <PageHeader back="/cerita" />
       <div className="flex flex-1 flex-col px-5 pb-8">
         <section className="pt-6 pb-6">
-          <p className="text-label text-ink/70">Mode Penjaga Sebaya</p>
-          <h1 className="mt-1 text-title text-ink">Meja Penolong</h1>
+          <p className="text-label text-ink/70">{isEn ? "Peer Guard Mode" : "Mode Penjaga Sebaya"}</p>
+          <h1 className="mt-1 text-title text-ink">{isEn ? "Helper Desk" : "Meja Penolong"}</h1>
           <p className="mt-2 text-body text-ink/75">
             {view.kind === "prototype"
-              ? "Coba langsung menjawab curhatan teman. Kalau bingung membalas, ketuk tanaman kecil AI untuk minta saran."
-              : "Terbuka untuk penolong yang tanamannya sudah sampai tahap Tanaman Muda."}
+              ? isEn
+                ? "Try responding to a peer's story right away. If you're unsure what to say, tap the mini AI plant for suggestions."
+                : "Coba langsung menjawab curhatan teman. Kalau bingung membalas, ketuk tanaman kecil AI untuk minta saran."
+              : isEn
+                ? "Open to helpers whose plant has reached the Young Plant stage."
+                : "Terbuka untuk penolong yang tanamannya sudah sampai tahap Tanaman Muda."}
           </p>
         </section>
 
         <motion.div variants={fadeUp} initial="hidden" animate="show" className="flex flex-col gap-5">
-          {view.kind === "loading" && <Card className="h-32 animate-pulse" aria-label="Memuat" />}
+          {view.kind === "loading" && <Card className="h-32 animate-pulse" aria-label={isEn ? "Loading" : "Memuat"} />}
           {view.kind === "fail" && <SoftNotice status={view.status} onRetry={loadMe} />}
 
           {view.kind === "prototype" && (
             <>
               <Card className="flex items-center gap-3.5">
                 <span className="relative grid size-12 shrink-0 place-items-center rounded-full bg-sage/35">
-                  <PlantAvatar code={plantCode} stage={4} px={38} className="plant-idle -translate-y-0.5" title="Tanaman kecil AI" />
+                  <PlantAvatar code={plantCode} stage={4} px={38} className="plant-idle -translate-y-0.5" title="Mini AI plant" />
                   <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-sage ring-2 ring-paper" />
                 </span>
                 <div>
                   <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-                    <span>Siap dicoba · {piketLabel()}</span>
+                    <span>{isEn ? "Ready to try · Open 24/7 · Prototype" : `Siap dicoba · ${piketLabel()}`}</span>
                   </p>
                   <p className="mt-0.5 flex items-start gap-1 text-label text-ink/70">
                     <Sparkles size={12} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />
-                    <span>Tanaman kecil AI hanya memberi saran di layarmu</span>
+                    <span>
+                      {isEn
+                        ? "Your mini AI plant only whispers suggestions on your screen"
+                        : "Tanaman kecil AI hanya memberi saran di layarmu"}
+                    </span>
                   </p>
                 </div>
               </Card>
 
               <div>
-                <p className="mb-3 text-[15px] font-semibold text-ink">Pilih topik curhatan untuk dicoba</p>
+                <p className="mb-3 text-[15px] font-semibold text-ink">
+                  {isEn ? "Choose a story topic to practice" : "Pilih topik curhatan untuk dicoba"}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {CERITA_TOPICS.map((t) => (
                     <Chip key={t} as="button" active={demoTopic === t} onClick={() => setDemoTopic(t)}>
-                      {t}
+                      {localizeCeritaTopic(t, lang)}
                     </Chip>
                   ))}
                 </div>
@@ -202,16 +215,22 @@ export function HelperDesk() {
               {lastEnd && (
                 <p role="status" className="text-center text-label text-ink/70">
                   {lastEnd === "crisis"
-                    ? "Sesi terakhir dijeda oleh Radar Krisis. Ambil jeda dulu, ya."
-                    : "Sesi terakhir selesai. Isi obrolan sudah dihapus."}
+                    ? isEn
+                      ? "Last session was paused by Crisis Radar. Take a short breather."
+                      : "Sesi terakhir dijeda oleh Radar Krisis. Ambil jeda dulu, ya."
+                    : isEn
+                      ? "Last session ended. Chat history has been cleared."
+                      : "Sesi terakhir selesai. Isi obrolan sudah dihapus."}
                 </p>
               )}
 
               <Button size="lg" block onClick={() => setDemoActive(demoTopic)}>
-                Mulai jawab curhatan
+                {isEn ? "Start answering a story" : "Mulai jawab curhatan"}
               </Button>
               <p className="-mt-2 text-center text-label text-ink/70">
-                Tanaman kecil AI tidak pernah mengirim balasan sendiri — kamu tetap yang memilih dan mengedit jawabannya.
+                {isEn
+                  ? "The mini AI plant never replies on its own—you always choose and edit your own words."
+                  : "Tanaman kecil AI tidak pernah mengirim balasan sendiri — kamu tetap yang memilih dan mengedit jawabannya."}
               </p>
             </>
           )}

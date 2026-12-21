@@ -9,6 +9,7 @@ import { useCopilotChannel, type Role, type WireMsg } from "@/lib/copilot/useCha
 import { detectCrisis } from "@/lib/crisisRadar";
 import { REMINDER_MINUTE, SESSION_MINUTES } from "@/lib/piket";
 import { accessToken } from "@/lib/supabaseClient";
+import { useLang } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { PlantCoach, type CoachSuggestion } from "./PlantCoach";
@@ -39,6 +40,7 @@ export function ChatRoom({
   topic: string;
   onEnded: (reason: EndReason) => void;
 }) {
+  const { lang, isEn } = useLang();
   const { openCrisis } = useCrisis();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -101,22 +103,22 @@ export function ChatRoom({
     const t = window.setTimeout(async () => {
       const res = await postApi<CoachSuggestion>(
         "/api/copilot/whisper",
-        { key: sessionKey, draft, recent: wire.current },
+        { key: sessionKey, draft, recent: wire.current, lang },
         await accessToken()
       );
       if (res.ok) setWhisper(res.data);
       else if (res.status === "crisis" || res.status === "unverified") setRadarAlert(true);
     }, 1000);
     return () => window.clearTimeout(t);
-  }, [draft, role, sessionKey]);
+  }, [draft, role, sessionKey, lang]);
 
   const requestWhisper = useCallback(async () => {
     return postApi<CoachSuggestion>(
       "/api/copilot/whisper",
-      { key: sessionKey, draft: draft.trim() || undefined, recent: wire.current },
+      { key: sessionKey, draft: draft.trim() || undefined, recent: wire.current, lang },
       await accessToken()
     );
-  }, [sessionKey, draft]);
+  }, [sessionKey, draft, lang]);
 
   async function onSend() {
     const text = draft.trim();
@@ -145,7 +147,7 @@ export function ChatRoom({
         <PageHeader
           left={
             <span className="rounded-full bg-white/60 px-3 py-1.5 text-[13px] font-medium text-ink">
-              {role === "seeker" ? "Kamu bercerita" : "Mode Penolong"}
+              {role === "seeker" ? (isEn ? "Sharing" : "Kamu bercerita") : isEn ? "Helper Mode" : "Mode Penolong"}
             </span>
           }
         />
@@ -219,7 +221,15 @@ export function ChatRoom({
           onChange={setDraft}
           onSend={onSend}
           disabled={!ready}
-          placeholder={role === "helper" ? "Balas dengan hangat…" : "Ceritakan pelan-pelan…"}
+          placeholder={
+            role === "helper"
+              ? isEn
+                ? "Reply warmly…"
+                : "Balas dengan hangat…"
+              : isEn
+                ? "Share at your own pace…"
+                : "Ceritakan pelan-pelan…"
+          }
         />
       </div>
     </div>

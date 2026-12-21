@@ -5,21 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { PlantAvatar } from "@/components/plants/PlantAvatar";
 import { Button, IconButton } from "@/components/ui";
 import { mix, tint } from "@/lib/color";
+import { useLang } from "@/lib/i18n";
+import { localizeTraitInfo } from "@/lib/i18n/enData";
 import type { Plant } from "@/lib/types";
 
-/** Penjelasan sederhana & ramah untuk 4 sumbu tipe gaya menolong (8 huruf unik). */
-const TRAIT_INFO = {
-  R: { sumbu: "Fokus", nama: "Rasa", arti: "Peka ke perasaan" },
-  L: { sumbu: "Fokus", nama: "Langkah", arti: "Cari jalan keluar" },
-  T: { sumbu: "Tempo", nama: "Tenang", arti: "Pelan & sabar" },
-  S: { sumbu: "Tempo", nama: "Sigap", arti: "Cepat tanggap" },
-  H: { sumbu: "Energi", nama: "Hanyut", arti: "Mudah ikut larut" },
-  J: { sumbu: "Energi", nama: "Jaga", arti: "Jaga batas energi" },
-  G: { sumbu: "Arah", nama: "Rangkul", arti: "Temani langsung" },
-  U: { sumbu: "Arah", nama: "Rujuk", arti: "Ajak cari bantuan" },
-} as const;
-
-type TraitLetter = keyof typeof TRAIT_INFO;
+type TraitLetter = "R" | "L" | "T" | "S" | "H" | "J" | "G" | "U";
 
 export function PlantDetailSheet({
   plant,
@@ -36,6 +26,7 @@ export function PlantDetailSheet({
   onPrev: () => void;
   onNext: () => void;
 }) {
+  const { isEn } = useLang();
   const open = plant !== null;
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -146,7 +137,7 @@ export function PlantDetailSheet({
             <div className="flex shrink-0 items-center gap-2 border-t border-ink/8 bg-white/55 px-5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] backdrop-blur-md">
               <button
                 type="button"
-                aria-label="Tanaman sebelumnya"
+                aria-label={isEn ? "Previous plant" : "Tanaman sebelumnya"}
                 onClick={onPrev}
                 className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/12 bg-white/85 text-ink transition-transform duration-150 hover:bg-white active:scale-95"
               >
@@ -154,7 +145,7 @@ export function PlantDetailSheet({
               </button>
               <button
                 type="button"
-                aria-label="Tanaman berikutnya"
+                aria-label={isEn ? "Next plant" : "Tanaman berikutnya"}
                 onClick={onNext}
                 className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/12 bg-white/85 text-ink transition-transform duration-150 hover:bg-white active:scale-95"
               >
@@ -167,7 +158,7 @@ export function PlantDetailSheet({
                 className="min-h-11 flex-1 px-4!"
                 icon={<ArrowRight size={16} strokeWidth={1.75} />}
               >
-                Cek apakah ini kamu
+                {isEn ? "See if this is you" : "Cek apakah ini kamu"}
               </Button>
             </div>
           </motion.div>
@@ -271,17 +262,21 @@ function PlantShowcase({ plant }: { plant: Plant }) {
 
 /** 4 ciri tipe gaya menolong dalam bahasa sehari-hari. */
 function TraitGrid({ plant }: { plant: Plant }) {
+  const { lang, isEn } = useLang();
+  const traitInfo = localizeTraitInfo(lang);
   const pillBg = tint(plant.aksen, 0.48);
 
   return (
-    <section aria-label="Tipe gaya menolong">
+    <section aria-label={isEn ? "Helping style traits" : "Tipe gaya menolong"}>
       <div className="mb-2 flex items-baseline justify-between px-0.5">
-        <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink/65">Tipenya gimana?</h3>
-        <span className="text-[11px] text-ink/55">4 ciri utama</span>
+        <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink/65">
+          {isEn ? "What's their type?" : "Tipenya gimana?"}
+        </h3>
+        <span className="text-[11px] text-ink/55">{isEn ? "4 core traits" : "4 ciri utama"}</span>
       </div>
       <ul className="grid grid-cols-2 gap-2">
         {(plant.code.split("-") as TraitLetter[]).map((letter) => {
-          const info = TRAIT_INFO[letter];
+          const info = traitInfo[letter];
           return (
             <li
               key={info.sumbu}
@@ -310,6 +305,7 @@ function TraitGrid({ plant }: { plant: Plant }) {
 
 /** Penjelasan singkat tentang tanaman & gaya menolongnya. */
 function StoryCard({ plant }: { plant: Plant }) {
+  const { isEn } = useLang();
   const deep = mix(plant.aksen, "#283618", 0.56);
   const divider = tint(deep, 0.65);
 
@@ -317,7 +313,7 @@ function StoryCard({ plant }: { plant: Plant }) {
     <div className="rounded-[20px] border border-white/85 bg-white/82 p-3.5">
       <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink/65">
         <Sprout size={14} strokeWidth={1.75} style={{ color: deep }} aria-hidden />
-        <span>Kenalan dengan tanamannya</span>
+        <span>{isEn ? "Meet the plant" : "Kenalan dengan tanamannya"}</span>
       </div>
       <p className="mt-1 text-[13px] leading-relaxed text-ink">{plant.faktaBotani}</p>
 
@@ -325,7 +321,7 @@ function StoryCard({ plant }: { plant: Plant }) {
 
       <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink/65">
         <Heart size={13.5} strokeWidth={1.75} style={{ color: deep }} aria-hidden />
-        <span>Kalau kamu tipe ini</span>
+        <span>{isEn ? "If this is your type" : "Kalau kamu tipe ini"}</span>
       </div>
       <p className="mt-1 text-[13px] leading-relaxed text-ink">{plant.gaya}</p>
     </div>
@@ -334,19 +330,20 @@ function StoryCard({ plant }: { plant: Plant }) {
 
 /** Dua catatan ringan: titik rawan & cara merawat diri. */
 function CareNotes({ plant }: { plant: Plant }) {
+  const { isEn } = useLang();
   return (
     <div className="grid grid-cols-2 gap-2">
       <div className="rounded-[18px] border border-white/85 bg-white/70 p-3">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink/65">
           <CloudRain size={13.5} strokeWidth={1.75} aria-hidden />
-          Perlu dijaga
+          {isEn ? "Watch out for" : "Perlu dijaga"}
         </p>
         <p className="mt-1 text-[12px] leading-snug text-ink/90">{plant.blindSpot}</p>
       </div>
       <div className="rounded-[18px] border border-white/85 bg-white/70 p-3">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink/65">
           <Sun size={13.5} strokeWidth={1.75} aria-hidden />
-          Cara merawat
+          {isEn ? "How to care" : "Cara merawat"}
         </p>
         <p className="mt-1 text-[12px] leading-snug text-ink/90">{plant.caraMerawat}</p>
       </div>
